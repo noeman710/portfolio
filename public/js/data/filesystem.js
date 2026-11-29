@@ -385,6 +385,59 @@ const filesystem = {
       },
     },
   },
+  'collatera-brand': {
+    type: 'file', kind: 'case-study', title: 'Collatera Brand', parent: 'mediassive',
+    data: {
+      title: 'Collatera Brand Guidelines',
+      tag: 'Brand Identity · Mediassive, 2026',
+      summary: 'The research, logo exploration, and full brand guidelines behind Collatera, a Moroccan SAP consultancy, from first questionnaire to a visual system the whole team can use.',
+      cover: '/assets/images/projects/collatera-brand-cover.jpg',
+      body: [
+        'Collatera is a Moroccan consulting company that helps businesses plan, install, connect, update, and maintain SAP systems, then trains their teams to use them. I was the only designer on the brand, so I started with understanding the company before drawing anything: a questionnaire and an interview to learn who the clients are, how the company wants to be seen, and what the brand has to make people feel.',
+        'The answers became a short brief. The name comes from the Latin collateralis, “side by side”, which gave me the core visual idea: two elements next to each other. Three feelings (Expert, Human, Secure), two values (collaboration and innovation), and a premium-specialist position told me the logo had to be credible and precise but warm, and never playful or budget-looking.',
+        'I ran a competitor analysis of the five big names Collatera is compared with visually (Accenture, Deloitte, Capgemini, IBM Consulting, and Seidor) to see how they present themselves and where Collatera could be different. That led to a clear direction: a combination mark (symbol plus wordmark) in a two-colour palette, with an art direction I called Light Tech Premium.',
+        'Then I mapped the ideas in a mind map (shield, strong, protect, connection, movement, collaboration, innovation) and drew nine logo sketches. Seven were developed further and tested in context, with type and on blue backgrounds. The final symbol is made of two identical slanted bars that run side by side, a direct picture of the name, joined by one anchoring piece that also forms an abstract C.',
+        'The Brand Guidelines (Version 1.0) put everything in one place: the story of the name, mission and vision, brand essence, and a tone of voice with real do and don’t examples; the primary and vertical logo with clear space, minimum size, backgrounds, and misuse rules; a colour system built on Royal Blue with a single Vivid Pink accent, Slate neutrals, functional colours, and two signature gradients; a typographic system pairing Plus Jakarta Sans with Inter; and a photography style. The website we launched together with Mediassive was built on top of it.',
+      ],
+      role: 'Brand Identity Designer (sole designer)',
+      context: 'Mediassive, 2026',
+      scope: 'Brand Strategy & Guidelines, V1.0',
+      ux: {
+        "keywords": [
+          "Discovery questionnaire",
+          "Stakeholder interview",
+          "Competitor analysis",
+          "Mind mapping",
+          "Logo exploration",
+          "Brand strategy",
+          "Design system foundations",
+          "Accessibility",
+          "Consistency"
+        ],
+        "rows": [
+          [
+            "The problem",
+            "A Moroccan SAP consultancy needed a visual identity that looks credible to demanding enterprise clients, while still standing apart from the big consulting names it is compared with."
+          ],
+          [
+            "The goal",
+            "Build a brand that feels expert, human, and secure, and give the team one guide so every proposal, presentation, and web page looks and sounds like the same company."
+          ],
+          [
+            "How people use it",
+            "Designers, developers, and consultants open the guidelines to pick the right logo version, colour, typeface, or wording before they publish anything, and they check it again when a situation is not covered."
+          ],
+          [
+            "How I iterated",
+            "I started from nine logo sketches, developed seven, and tested each one in context before choosing a single direction. The palette moved from a simple blue-and-red idea to Royal Blue with one restrained Vivid Pink accent, with white set as the text colour on the primary blue because it stays readable."
+          ]
+        ]
+      },
+      links: {
+        live: 'https://collatera.co/',
+      },
+    },
+  },
   'entclinic': {
     type: 'file', kind: 'case-study', title: 'CentreORLTanger.case', parent: 'work',
     data: {
