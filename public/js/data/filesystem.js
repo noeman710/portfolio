@@ -78,6 +78,10 @@ const filesystem = {
     type: 'file', kind: 'photo', title: 'Iconic Pic 13', parent: 'photos',
     data: { src: '/assets/images/photos/photo-14.jpg', alt: 'Iconic Pic 13' },
   },
+  'photo-15': {
+    type: 'file', kind: 'photo', title: 'Iconic Pic 14', parent: 'photos',
+    data: { src: '/assets/images/photos/photo-15.jpg', alt: 'Iconic Pic 14' },
+  },
   'mediassive': {
     type: 'folder', kind: 'folder', title: 'Mediassive', parent: 'work',
   },
