@@ -390,10 +390,10 @@ const filesystem = {
     data: {
       title: 'Collatera Brand Guidelines',
       tag: 'Brand Identity · Mediassive, 2026',
-      summary: 'The research, logo exploration, and full brand guidelines behind Collatera, a Moroccan SAP consultancy, from first questionnaire to a visual system the whole team can use.',
+      summary: 'The research, logo exploration, and full brand guidelines behind Collatera, an SAP consultancy, from first questionnaire to a visual system the whole team can use.',
       cover: '/assets/images/projects/collatera-brand-cover.jpg',
       body: [
-        'Collatera is a Moroccan consulting company that helps businesses plan, install, connect, update, and maintain SAP systems, then trains their teams to use them. I was the only designer on the brand, so I started with understanding the company before drawing anything: a questionnaire and an interview to learn who the clients are, how the company wants to be seen, and what the brand has to make people feel.',
+        'Collatera is a consulting company that helps businesses plan, install, connect, update, and maintain SAP systems, then trains their teams to use them. I was the only designer on the brand, so I started with understanding the company before drawing anything: a questionnaire and an interview to learn who the clients are, how the company wants to be seen, and what the brand has to make people feel.',
         'The answers became a short brief. The name comes from the Latin collateralis, “side by side”, which gave me the core visual idea: two elements next to each other. Three feelings (Expert, Human, Secure), two values (collaboration and innovation), and a premium-specialist position told me the logo had to be credible and precise but warm, and never playful or budget-looking.',
         'I ran a competitor analysis of the five big names Collatera is compared with visually (Accenture, Deloitte, Capgemini, IBM Consulting, and Seidor) to see how they present themselves and where Collatera could be different. That led to a clear direction: a combination mark (symbol plus wordmark) in a two-colour palette, with an art direction I called Light Tech Premium.',
         'Then I mapped the ideas in a mind map (shield, strong, protect, connection, movement, collaboration, innovation) and drew nine logo sketches. Seven were developed further and tested in context, with type and on blue backgrounds. The final symbol is made of two identical slanted bars that run side by side, a direct picture of the name, joined by one anchoring piece that also forms an abstract C.',
@@ -417,7 +417,7 @@ const filesystem = {
         "rows": [
           [
             "The problem",
-            "A Moroccan SAP consultancy needed a visual identity that looks credible to demanding enterprise clients, while still standing apart from the big consulting names it is compared with."
+            "An SAP consultancy needed a visual identity that looks credible to demanding enterprise clients, while still standing apart from the big consulting names it is compared with."
           ],
           [
             "The goal",
