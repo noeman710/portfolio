@@ -430,6 +430,58 @@ const filesystem = {
       },
     },
   },
+  'pharmaskin': {
+    type: 'file', kind: 'case-study', title: 'Pharmaskin.case', parent: 'mediassive',
+    data: {
+      title: 'Pharmaskin',
+      tag: 'Web Design · Concept, 2026',
+      summary: 'A calm, story-driven website for an AI-assisted skincare guidance concept, built around a hero that stops the scroll and a smooth, immersive journey from first look to personal care.',
+      cover: '/assets/images/projects/pharmaskin-cover.jpg',
+      body: [
+        'Pharmaskin is a concept for a new way to look after your skin: AI-assisted visual observations, guidance from real specialists, and a multi-brand cosmetic catalogue in one clear, personal experience. The site is in Spanish and is honest about being a demo, so it never pretends to give a diagnosis or sell anything yet.',
+        'The hero is the attention point of the whole page. One large portrait fills the screen, a short headline (“Tu piel, mejor acompañada”) mixes a clean sans-serif with a handwritten word to feel human instead of clinical, and there is a single green call to action. A small “Personas reales” chip and a floating “Una piel, una historia” card hint at what lies below, so people have a reason to keep going.',
+        'Below the hero, the page works like a story told through immersive, smooth scrolling. It starts with the problem (too many products, too little clarity), then shows “A closer look”, an interactive demo where visitors explore three observations on an example portrait: texture, shine, and visible pores. After that come the four steps of the experience, how specialists guide the process, example care categories, and a roadmap from 2027 to 2029.',
+        'Trust is part of the design, not an afterthought. A dedicated privacy section explains in plain words that photos and answers are encrypted, that people choose what to share and with whom, and that access can be revoked. Short disclaimers sit right next to the features they describe, and there is a skip-to-content link for keyboard users.',
+        'Visually, I used a soft palette of ivory, olive, and fresh green with natural photography and glass product shots, so the brand feels fresh, clean, and premium without looking medical.',
+      ],
+      role: 'UX/UI Designer',
+      context: 'Mediassive, 2026',
+      scope: 'UX Strategy, UI Design, Motion & Scroll Experience',
+      ux: {
+        "keywords": [
+          "Hero as focal point",
+          "Immersive smooth scroll",
+          "Storytelling",
+          "Progressive disclosure",
+          "Trust & privacy",
+          "Honest microcopy",
+          "Accessibility",
+          "Interactive demo"
+        ],
+        "rows": [
+          [
+            "The problem",
+            "Choosing skincare among endless products is confusing, and people are wary of tools that sound like medical diagnoses or collect their photos without being clear about it."
+          ],
+          [
+            "The goal",
+            "Make a strong first impression that creates curiosity, then guide visitors step by step from “tell us about your skin” to a personal profile and care suggestions, with real specialists in the loop."
+          ],
+          [
+            "How people use it",
+            "Visitors land on the hero, open the demo card, and scroll through the story. They try the interactive observations on a sample portrait, follow the four steps, and read how their data is protected before deciding to take part."
+          ],
+          [
+            "How I iterated",
+            "I shaped the hero first as the one thing that catches attention, then built every section around it so each screen answers a single question before the next one appears. The scroll rhythm and the demo copy were tuned so the page feels smooth and calm instead of overwhelming."
+          ]
+        ]
+      },
+      links: {
+        live: 'https://concise-mintcream-clam-73.hostingersite.com/',
+      },
+    },
+  },
   'entclinic': {
     type: 'file', kind: 'case-study', title: 'CentreORLTanger.case', parent: 'work',
     data: {
