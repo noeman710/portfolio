@@ -33,7 +33,7 @@ window.Private = (function () {
       <div class="ml-card" role="dialog" aria-modal="true" aria-labelledby="ml-title">
         <div class="ml-lock"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
         <h2 class="ml-title" id="ml-title">Private work</h2>
-        <p class="ml-text">The <strong>${title}</strong> folder contains work I did for a company I work with. It is confidential, so I only share it with clients and partners. Enter the access password to open it.</p>
+        <p class="ml-text">The <strong>${title}</strong> folder contains work I did for a company I work with. It is confidential, so I only share it with clients and recruiters who want to see my work. Enter the access password to open it, or request it and I will send it to you.</p>
         <form class="ml-form" autocomplete="off">
           <input class="ml-input" type="password" placeholder="Password" aria-label="Password" autocomplete="off" required>
           <div class="ml-error" role="alert" aria-live="polite"></div>
