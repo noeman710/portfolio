@@ -14,14 +14,8 @@ window.Private = (function () {
     if (typeof renderFinder === 'function') renderFinder();
   }
 
-  async function tryCookie() {
-    try {
-      const r = await fetch('/api/mediassive', { credentials: 'same-origin', cache: 'no-store' });
-      if (!r.ok) return false;
-      merge((await r.json()).entries);
-      return true;
-    } catch (e) { return false; }
-  }
+  // Every page load starts locked: drop any access cookie left from an earlier visit.
+  try { fetch('/api/mediassive', { method: 'DELETE', credentials: 'same-origin', keepalive: true }); } catch (e) {}
 
   function close() {
     if (!overlay) return;
@@ -74,7 +68,7 @@ window.Private = (function () {
         });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j.ok) {
-          merge(j.entries); close(); done();
+          Sound.unlock(); merge(j.entries); close(); done();
           return;
         }
         err.textContent = j.error === 'too-many' ? 'Too many attempts. Please try again later.'
@@ -83,6 +77,7 @@ window.Private = (function () {
       } catch (x) {
         err.textContent = 'Could not reach the server. Check your connection.';
       }
+      Sound.denied();
       btn.disabled = false; btn.textContent = 'Unlock';
       card.classList.remove('is-shake'); void card.offsetWidth; card.classList.add('is-shake');
       input.select();
@@ -90,8 +85,8 @@ window.Private = (function () {
   }
 
   // Ask for access to a locked folder, then call done().
-  async function ask(id, done) {
-    if (unlocked || await tryCookie()) { done(); return; }
+  function ask(id, done) {
+    if (unlocked) { done(); return; }
     show(filesystem[id].title, done);
   }
 

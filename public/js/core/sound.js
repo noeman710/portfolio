@@ -105,6 +105,16 @@ const Sound = (() => {
       tone({ freq: 320, glideTo: 210, duration: 0.11, type: 'triangle', gain: 0.18 });
       noiseBurst({ duration: 0.07, gain: 0.09, filterFreq: 1200 });
     },
+    // password popup: bright rising chime when correct, low double buzz when wrong
+    unlock() {
+      tone({ freq: 660, duration: 0.12, type: 'sine', gain: 0.18 });
+      setTimeout(() => tone({ freq: 880, duration: 0.14, type: 'sine', gain: 0.18 }), 100);
+      setTimeout(() => tone({ freq: 1320, duration: 0.26, type: 'sine', gain: 0.16 }), 210);
+    },
+    denied() {
+      tone({ freq: 190, glideTo: 150, duration: 0.14, type: 'square', gain: 0.09 });
+      setTimeout(() => tone({ freq: 160, glideTo: 120, duration: 0.2, type: 'square', gain: 0.09 }), 150);
+    },
     boot() { tone({ freq: 220, glideTo: 460, duration: 0.5, type: 'sine', gain: 0.14 }); },
   };
 })();
