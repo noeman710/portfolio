@@ -1,21 +1,26 @@
 /* ---------- Desktop icons ---------- */
 
 .desktop-icons {
+  /* Full-width box (left: 0) so the width never depends on how a browser sizes a wrapping column flexbox:
+     Firefox-based browsers (Zen) measured it as one column wide and pushed the first columns off-screen.
+     wrap-reverse starts the first column at the right edge, flex-start keeps the columns packed there. */
   position: absolute;
   top: 44px;
   right: 20px;
   bottom: 110px;
+  left: 0;
   display: flex;
   flex-direction: column;
-  flex-wrap: wrap;
-  align-content: flex-end;
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  align-items: flex-start;
   gap: 6px 4px;
   z-index: 10;
-  direction: rtl;
+  pointer-events: none; /* the empty area stays click-through (right-click menu, widgets) */
 }
 
 .desktop-icon {
-  direction: ltr;
+  pointer-events: auto;
   width: 84px;
   background: none;
   border: none;
