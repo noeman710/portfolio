@@ -7,6 +7,7 @@
   const OPTIONS = [
     { id: 'aero', text: 'Aero Shards' },
     { id: 'waves', text: 'Gradient Waves' },
+    { id: 'dither', text: 'Dither' },
     { id: 'liquid', text: 'Liquid (classic)' },
   ];
 

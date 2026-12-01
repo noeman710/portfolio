@@ -7,9 +7,10 @@ import dynamic from 'next/dynamic';
 // Only the chosen wallpaper's code is downloaded (the shards pull in a whole WebGPU library).
 const AeroShards = dynamic(() => import('./AeroShards'), { ssr: false });
 const GradientWaves = dynamic(() => import('./GradientWaves'), { ssr: false });
+const Dither = dynamic(() => import('./Dither'), { ssr: false });
 
-const KEY = 'icon_wallpaper'; // 'liquid' (default, the original animated wallpaper), 'aero' or 'waves'
-const CHOICES = ['aero', 'waves', 'liquid'];
+const KEY = 'icon_wallpaper'; // 'liquid' (default, the original animated wallpaper), 'aero', 'waves' or 'dither'
+const CHOICES = ['aero', 'waves', 'dither', 'liquid'];
 
 // Same blue family as the liquid wallpaper (#66B3FF).
 const SHARDS = {
@@ -38,6 +39,23 @@ const WAVES = {
   lightAngle: 120,
   mouseInteraction: true,
   swellOnClick: true,
+  dpr: 1,
+};
+
+// Dither recoloured to the same blue family, on the same near-black as the cards.
+const DITHER = {
+  waveColor: '#4F8FE6',
+  backgroundColor: '#05080C',
+  ditherMode: 'bayer',
+  colorNum: 4,
+  waveSpeed: 0.05,
+  waveFrequency: 3,
+  waveAmplitude: 0.3,
+  mouseEffect: 'erase',
+  mouseRadius: 0.3,
+  enableMouseInteraction: true,
+  clickRipple: true,
+  intro: true,
   dpr: 1,
 };
 
@@ -81,7 +99,7 @@ export default function Wallpaper() {
   }, []);
 
   // What is really on screen: a wallpaper that can't run here quietly becomes the liquid one.
-  const shown = choice === 'aero' && !failed ? 'aero' : choice === 'waves' && !noGL2 ? 'waves' : 'liquid';
+  const shown = choice === 'aero' && !failed ? 'aero' : choice === 'waves' && !noGL2 ? 'waves' : choice === 'dither' && !noGL2 ? 'dither' : 'liquid';
   const useAero = shown !== 'liquid'; // true while a canvas wallpaper covers the liquid one
 
   // What is really on screen (the menu reads this, so a browser without WebGPU shows Liquid as selected).
@@ -123,6 +141,7 @@ export default function Wallpaper() {
   }, [shown, host]);
 
   if (!host || !useAero) return null;
+  if (shown === 'dither') return createPortal(<Dither key="dither" {...DITHER} pixelSize={isPhone() ? 3 : 2} />, host);
   if (shown === 'waves') return createPortal(<GradientWaves key="waves" {...WAVES} quality={isPhone() ? 'low' : 'medium'} />, host);
   return createPortal(
     <AeroShards key="aero" {...SHARDS} count={isPhone() ? 400 : 800} onError={(err) => { console.warn('Aero Shards unavailable, using the liquid wallpaper.', err); setFailed(true); }} />,
