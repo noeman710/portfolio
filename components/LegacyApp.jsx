@@ -37,6 +37,7 @@ const SCRIPTS = [
   '/js/apps/notes.js',
   '/js/apps/mail.js',
   '/js/effects/gravity-toggle.js',
+  '/js/features/private-lock.js',
   // start everything, then the features that hook into the running desktop
   '/js/boot.js',
   '/js/features/trash.js',

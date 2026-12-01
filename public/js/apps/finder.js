@@ -5,7 +5,18 @@
 let finderFolder = 'work';
 
 function openFinderFolder(id, skipHistory) {
-  finderFolder = filesystem[id] && filesystem[id].kind === 'folder' ? id : 'work';
+  const target = filesystem[id] && filesystem[id].kind === 'folder' ? id : 'work';
+  if (target !== 'work' && filesystem[target].locked && !Private.isOpen()) {
+    // locked: stay in Work, explain and ask for the password, then open the folder
+    finderFolder = 'work';
+    renderFinder();
+    if (skipHistory && routerBooted) {
+      setTimeout(() => { history.replaceState({ app: 'work', folder: null, case: null }, '', '/work'); routeState = { app: 'work', folder: null, case: null }; }, 0);
+    }
+    Private.ask(target, () => openFinderFolder(target));
+    return;
+  }
+  finderFolder = target;
   renderFinder();
   if (!skipHistory && routerBooted) routeNavigate('work', null, finderFolder === 'work' ? null : finderFolder);
 }
@@ -34,11 +45,12 @@ function renderFinder() {
   grid.innerHTML = keys.map((key) => {
     const f = filesystem[key];
     if (f.kind === 'folder') {
+      const locked = f.locked && !Private.isOpen();
       const n = Object.keys(filesystem).filter((k) => filesystem[k].parent === key).length;
-      return `<button class="finder-file finder-folder" data-open="${key}">
+      return `<button class="finder-file finder-folder${locked ? ' is-locked' : ''}" data-open="${key}">
       <span class="icon-glyph folder"></span>
       <span class="file-label">${f.title}</span>
-      <span class="file-meta">${n} items</span>
+      <span class="file-meta">${locked ? 'Private' : n + ' items'}</span>
     </button>`;
     }
     const cover = f.data && f.data.cover;

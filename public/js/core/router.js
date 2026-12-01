@@ -2,7 +2,8 @@
    Gives each window a real URL so the mobile back / swipe-back gesture closes it. */
 
 const ROUTE_APP_IDS = ['work', 'about', 'photos', 'notes', 'mail', 'maps', 'trash'];
-const ROUTE_CASE_IDS = Object.keys(filesystem).filter((k) => filesystem[k].kind === 'case-study');
+// case studies can be added later (private ones arrive after the password), so look them up when needed
+const isCaseId = (k) => !!filesystem[k] && filesystem[k].kind === 'case-study';
 
 let routeState = { app: null, folder: null, case: null };
 let routerBooted = false;
@@ -22,10 +23,10 @@ function parseRoutePath(pathname) {
   if (first === 'work' && second) {
     const entry = filesystem[second];
     if (entry && entry.kind === 'folder') {
-      const c = third && ROUTE_CASE_IDS.includes(third) && filesystem[third].parent === second ? third : null;
+      const c = third && isCaseId(third) && filesystem[third].parent === second ? third : null;
       return { app: 'work', folder: second, case: c };
     }
-    if (ROUTE_CASE_IDS.includes(second)) {
+    if (isCaseId(second)) {
       const parent = filesystem[second].parent;
       return { app: 'work', folder: parent !== 'work' ? parent : null, case: second };
     }

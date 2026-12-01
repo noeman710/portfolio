@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { OG_IMAGE } from '@/lib/site';
-import { APP_TITLES, allSlugs, isValidSlug } from '@/lib/routes';
+import { APP_TITLES, allSlugs, isPrivateSlug, isValidSlug } from '@/lib/routes';
 
 // The whole desktop is rendered once by the root layout and keeps running across
 // /work, /about, /work/<folder>/<case> ... (the app updates the URL itself with the History API).
@@ -17,6 +17,7 @@ const prettify = (id) => id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpper
 export async function generateMetadata({ params }) {
   const { slug = [] } = await params;
   if (!slug.length || !isValidSlug(slug)) return {};
+  if (isPrivateSlug(slug)) return { title: 'Mediassive', robots: { index: false, follow: false } };
   const title = slug.length === 1 ? APP_TITLES[slug[0]] : prettify(slug[slug.length - 1]);
   const url = `/${slug.join('/')}`;
   return {
