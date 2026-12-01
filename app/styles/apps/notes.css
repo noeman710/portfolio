@@ -33,3 +33,11 @@
   outline: none;
 }
 .notes-status { font-size: 0.7rem; color: var(--text-tertiary); margin-top: 8px; }
+
+.notes-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.notes-foot .notes-status { margin-top: 0; }
+.notes-send-wrap { display: flex; align-items: center; gap: 10px; }
+.notes-hint { font-size: 0.68rem; color: var(--text-tertiary); }
+.notes-send-btn { white-space: nowrap; padding: 7px 14px; border: 0; border-radius: 999px; background: #fff; color: #05080C; font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.notes-send-btn:disabled { opacity: .6; cursor: default; }
+@media (max-width: 760px) { .notes-hint { display: none; } }
