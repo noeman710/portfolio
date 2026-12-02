@@ -5,10 +5,10 @@
 (function () {
   const KEY = 'icon_wallpaper';
   const OPTIONS = [
-    { id: 'aero', text: 'Aero Shards' },
-    { id: 'waves', text: 'Gradient Waves' },
-    { id: 'dither', text: 'Dither' },
-    { id: 'liquid', text: 'Liquid (classic)' },
+    { id: 'aero', thumb: '/assets/images/wallpapers/aero.jpg', text: 'Aero Shards' },
+    { id: 'waves', thumb: '/assets/images/wallpapers/waves.jpg', text: 'Gradient Waves' },
+    { id: 'dither', thumb: '/assets/images/wallpapers/dither.jpg', text: 'Dither' },
+    { id: 'liquid', thumb: '/assets/images/wallpapers/liquid.jpg', text: 'Liquid (classic)' },
   ];
 
   function current() {
@@ -24,6 +24,7 @@
       { head: 'Wallpaper' },
       ...OPTIONS.map((o) => ({
         text: o.text,
+        thumb: o.thumb,
         check: o.id === now,
         run: () => window.dispatchEvent(new CustomEvent('wallpaper:set', { detail: o.id })),
       })),

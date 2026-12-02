@@ -9,6 +9,16 @@ const AeroShards = dynamic(() => import('./AeroShards'), { ssr: false });
 const GradientWaves = dynamic(() => import('./GradientWaves'), { ssr: false });
 const Dither = dynamic(() => import('./Dither'), { ssr: false });
 
+// Download the wallpaper code before it is chosen, so switching feels instant: when the desktop menu opens
+// (right-click / long-press), and on idle for desktop-class connections.
+const loaders = { aero: () => import('./AeroShards'), waves: () => import('./GradientWaves'), dither: () => import('./Dither') };
+let warmed = false;
+function warmUp() {
+  if (warmed) return;
+  warmed = true;
+  Object.values(loaders).forEach((load) => load().catch(() => {}));
+}
+
 const KEY = 'icon_wallpaper'; // 'liquid' (default, the original animated wallpaper), 'aero', 'waves' or 'dither'
 const CHOICES = ['aero', 'waves', 'dither', 'liquid'];
 
@@ -71,6 +81,7 @@ export default function Wallpaper() {
   const [failed, setFailed] = useState(false); // WebGPU missing or crashed: quietly use the liquid wallpaper
   const [noGL2, setNoGL2] = useState(false);
   const [host, setHost] = useState(null);
+  const [ready, setReady] = useState(false); // the chosen wallpaper's canvas exists
 
   // Mount point inside .desktop, right after the liquid canvas, so every desktop layer stays above it.
   useEffect(() => {
@@ -95,14 +106,30 @@ export default function Wallpaper() {
       setChoice(next);
     };
     window.addEventListener('wallpaper:set', onSet);
-    return () => window.removeEventListener('wallpaper:set', onSet);
+    window.addEventListener('contextmenu', warmUp, { once: true, capture: true });
+    const conn = navigator.connection || {};
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 4000));
+    if (!isPhone() && !conn.saveData) idle(warmUp);
+    return () => { window.removeEventListener('wallpaper:set', onSet); window.removeEventListener('contextmenu', warmUp, true); };
   }, []);
 
   // What is really on screen: a wallpaper that can't run here quietly becomes the liquid one.
   const shown = choice === 'aero' && !failed ? 'aero' : choice === 'waves' && !noGL2 ? 'waves' : choice === 'dither' && !noGL2 ? 'dither' : 'liquid';
-  const useAero = shown !== 'liquid'; // true while a canvas wallpaper covers the liquid one
+  // Keep the liquid wallpaper on screen until the new canvas exists, so a click never shows a black gap.
+  const useAero = shown !== 'liquid' && ready; // true while a canvas wallpaper covers the liquid one
 
   // What is really on screen (the menu reads this, so a browser without WebGPU shows Liquid as selected).
+  useEffect(() => {
+    if (!host) return undefined;
+    setReady(false);
+    if (shown === 'liquid') return undefined;
+    const check = () => { if (host.querySelector('canvas')) { setReady(true); return true; } return false; };
+    if (check()) return undefined;
+    const mo = new MutationObserver(() => { if (check()) mo.disconnect(); });
+    mo.observe(host, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [shown, host]);
+
   useEffect(() => {
     document.documentElement.dataset.wallpaper = shown;
   }, [shown]);
@@ -121,12 +148,13 @@ export default function Wallpaper() {
   useEffect(() => {
     if (!host) return undefined;
     const covered = () => isPhone() && !!document.querySelector('.os-window.is-visible, .trash-panel:not([hidden])');
-    const sync = () => { host.style.display = useAero && !covered() ? '' : 'none'; };
+    const sync = () => { host.style.display = shown !== 'liquid' && !covered() ? '' : 'none'; };
+    host.style.visibility = ready ? '' : 'hidden'; // mounted but invisible until its canvas exists
     sync();
     const mo = new MutationObserver(sync);
     mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     return () => mo.disconnect();
-  }, [host, useAero]);
+  }, [host, shown, ready]);
 
   // GradientWaves removes its own canvas if the GPU refuses the shader; then use the liquid wallpaper instead of an empty screen.
   useEffect(() => {
@@ -140,7 +168,7 @@ export default function Wallpaper() {
     return () => clearInterval(t);
   }, [shown, host]);
 
-  if (!host || !useAero) return null;
+  if (!host || shown === 'liquid') return null;
   if (shown === 'dither') return createPortal(<Dither key="dither" {...DITHER} pixelSize={isPhone() ? 3 : 2} />, host);
   if (shown === 'waves') return createPortal(<GradientWaves key="waves" {...WAVES} quality={isPhone() ? 'low' : 'medium'} />, host);
   return createPortal(

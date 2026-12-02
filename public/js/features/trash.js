@@ -80,7 +80,7 @@
   function openMenu(x, y, rows) {
     menuBody.innerHTML = rows.map((r, i) => r === '-' ? '<div class="ctx-sep"></div>'
       : r.head ? `<div class="ctx-head">${esc(r.head)}</div>`
-      : `<button class="ctx-item${r.danger ? ' is-danger' : ''}" data-i="${i}" role="menuitem"${r.disabled ? ' disabled' : ''}>${r.icon || (r.check !== undefined ? `<span class="ctx-check">${r.check ? '\u2713' : ''}</span>` : '')}<span>${esc(r.text)}</span></button>`).join('');
+      : `<button class="ctx-item${r.danger ? ' is-danger' : ''}" data-i="${i}" role="menuitem"${r.disabled ? ' disabled' : ''}>${r.icon || (r.check !== undefined ? `<span class="ctx-check">${r.check ? '\u2713' : ''}</span>` : '')}${r.thumb ? `<span class="ctx-thumb" style="background-image:url(${esc(r.thumb)})"></span>` : ''}<span>${esc(r.text)}</span></button>`).join('');
     menu.hidden = false;
     openedAt = performance.now();
     const w = menu.offsetWidth, h = menu.offsetHeight;
