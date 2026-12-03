@@ -8,6 +8,7 @@
     { id: 'aero', thumb: '/assets/images/wallpapers/aero.jpg', text: 'Aero Shards' },
     { id: 'waves', thumb: '/assets/images/wallpapers/waves.jpg', text: 'Gradient Waves' },
     { id: 'dither', thumb: '/assets/images/wallpapers/dither.jpg', text: 'Dither' },
+    { id: 'spiral', thumb: '/assets/images/wallpapers/spiral.jpg', text: 'Line Spiral' },
     { id: 'liquid', thumb: '/assets/images/wallpapers/liquid.jpg', text: 'Liquid (classic)' },
   ];
 

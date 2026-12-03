@@ -8,10 +8,11 @@ import dynamic from 'next/dynamic';
 const AeroShards = dynamic(() => import('./AeroShards'), { ssr: false });
 const GradientWaves = dynamic(() => import('./GradientWaves'), { ssr: false });
 const Dither = dynamic(() => import('./Dither'), { ssr: false });
+const LineSpiral = dynamic(() => import('./LineSpiral'), { ssr: false });
 
 // Download the wallpaper code before it is chosen, so switching feels instant: when the desktop menu opens
 // (right-click / long-press), and on idle for desktop-class connections.
-const loaders = { aero: () => import('./AeroShards'), waves: () => import('./GradientWaves'), dither: () => import('./Dither') };
+const loaders = { aero: () => import('./AeroShards'), waves: () => import('./GradientWaves'), dither: () => import('./Dither'), spiral: () => import('./LineSpiral') };
 let warmed = false;
 function warmUp() {
   if (warmed) return;
@@ -19,8 +20,8 @@ function warmUp() {
   Object.values(loaders).forEach((load) => load().catch(() => {}));
 }
 
-const KEY = 'icon_wallpaper'; // 'liquid' (default, the original animated wallpaper), 'aero', 'waves' or 'dither'
-const CHOICES = ['aero', 'waves', 'dither', 'liquid'];
+const KEY = 'icon_wallpaper'; // 'liquid' (default, the original animated wallpaper), 'aero', 'waves', 'dither' or 'spiral'
+const CHOICES = ['aero', 'waves', 'dither', 'spiral', 'liquid'];
 
 // Same blue family as the liquid wallpaper (#66B3FF).
 const SHARDS = {
@@ -69,6 +70,21 @@ const DITHER = {
   dpr: 1,
 };
 
+// Line Spiral in the same blue family (light blue to royal blue).
+const SPIRAL = {
+  colors: ['#f2f5ff', '#7fb2ff', '#2f6bff'],
+  lines: 5,
+  layers: 3,
+  twist: 1,
+  speed: 1,
+  spin: 0.2,
+  streaks: 0.6,
+  glow: 0.6,
+  mouseInteraction: true,
+  clickBurst: true,
+  dpr: 1,
+};
+
 // Phones: fewer shards keeps the frame rate and the battery happy.
 const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches;
 
@@ -114,7 +130,7 @@ export default function Wallpaper() {
   }, []);
 
   // What is really on screen: a wallpaper that can't run here quietly becomes the liquid one.
-  const shown = choice === 'aero' && !failed ? 'aero' : choice === 'waves' && !noGL2 ? 'waves' : choice === 'dither' && !noGL2 ? 'dither' : 'liquid';
+  const shown = choice === 'aero' && !failed ? 'aero' : choice === 'waves' && !noGL2 ? 'waves' : choice === 'dither' && !noGL2 ? 'dither' : choice === 'spiral' && !noGL2 ? 'spiral' : 'liquid';
   // Keep the liquid wallpaper on screen until the new canvas exists, so a click never shows a black gap.
   const useAero = shown !== 'liquid' && ready; // true while a canvas wallpaper covers the liquid one
 
@@ -169,6 +185,7 @@ export default function Wallpaper() {
   }, [shown, host]);
 
   if (!host || shown === 'liquid') return null;
+  if (shown === 'spiral') return createPortal(<LineSpiral key="spiral" {...SPIRAL} layers={isPhone() ? 2 : 3} />, host);
   if (shown === 'dither') return createPortal(<Dither key="dither" {...DITHER} pixelSize={isPhone() ? 3 : 2} />, host);
   if (shown === 'waves') return createPortal(<GradientWaves key="waves" {...WAVES} quality={isPhone() ? 'low' : 'medium'} />, host);
   return createPortal(
