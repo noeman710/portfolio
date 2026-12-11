@@ -39,6 +39,7 @@ const SCRIPTS = [
   '/js/effects/gravity-toggle.js',
   '/js/features/private-lock.js',
   '/js/features/tint.js',
+  '/js/features/poppy.js',
   // start everything, then the features that hook into the running desktop
   '/js/boot.js',
   '/js/features/trash.js',

@@ -27,9 +27,9 @@ const Sound = (() => {
     if (c && c.state === 'suspended') c.resume();
   }
 
-  function tone({ freq = 440, duration = 0.08, type = 'sine', gain = 0.2, glideTo = null }) {
+  function tone({ freq = 440, duration = 0.08, type = 'sine', gain = 0.2, glideTo = null, track = true }) {
     const c = ensureContext();
-    lastPlay = performance.now();
+    if (track) lastPlay = performance.now();
     if (!c || muted) return;
     const osc = c.createOscillator();
     const g = c.createGain();
@@ -126,6 +126,17 @@ const Sound = (() => {
       tone({ freq: f, duration: 0.16, type: 'sine', gain: 0.14 });
       setTimeout(() => tone({ freq: f * 1.5, duration: 0.2, type: 'sine', gain: 0.1 }), 70);
     },
+    // Poppy, the mascot: cute synthesized voice
+    poppyHi() { tone({ freq: 880, glideTo: 1250, duration: 0.09, gain: 0.14 }); setTimeout(() => tone({ freq: 1100, glideTo: 1650, duration: 0.11, gain: 0.14 }), 100); },
+    poppyHappy() { [740, 932, 1244].forEach((f, i) => setTimeout(() => tone({ freq: f, duration: 0.09, gain: 0.13 }), i * 75)); },
+    poppyBoop() { tone({ freq: 560 + Math.random() * 120, glideTo: 880, duration: 0.08, type: 'sine', gain: 0.16 }); },
+    poppySurprised() { tone({ freq: 520, glideTo: 1500, duration: 0.1, gain: 0.15 }); },
+    poppyAnnoyed() { tone({ freq: 430, glideTo: 270, duration: 0.14, type: 'triangle', gain: 0.17 }); setTimeout(() => tone({ freq: 380, glideTo: 230, duration: 0.17, type: 'triangle', gain: 0.15 }), 150); },
+    poppyAngry() { tone({ freq: 190, glideTo: 120, duration: 0.2, type: 'square', gain: 0.07 }); noiseBurst({ duration: 0.06, gain: 0.08, filterFreq: 2600 }); setTimeout(() => tone({ freq: 210, glideTo: 110, duration: 0.22, type: 'square', gain: 0.07 }), 180); },
+    poppySleepy() { tone({ freq: 520, glideTo: 300, duration: 0.5, gain: 0.1 }); },
+    poppyLove() { [880, 1175, 1480, 1760].forEach((f, i) => setTimeout(() => tone({ freq: f, duration: 0.1, gain: 0.12 }), i * 70)); },
+    // tiny talking blip per letter (does not count as a "click sound" for the global click fallback)
+    poppyBlip(pitch = 1) { tone({ freq: (520 + Math.random() * 260) * pitch, duration: 0.035, type: 'sine', gain: 0.045, track: false }); },
     boot() { tone({ freq: 220, glideTo: 460, duration: 0.5, type: 'sine', gain: 0.14 }); },
   };
 })();
