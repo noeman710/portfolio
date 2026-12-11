@@ -76,3 +76,13 @@
 }
 
 .menu-clock { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+/* background colour swatches */
+.menu-swatches { display: flex; align-items: center; gap: 7px; }
+.swatch { --c: #4F8FE6; width: 13px; height: 13px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: var(--c); cursor: pointer; position: relative; transition: transform .15s; }
+.swatch:hover { transform: scale(1.18); }
+.swatch[aria-checked="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.85); }
+.swatch[data-tint="violet"] { --c: #8B6FE8; }
+.swatch[data-tint="emerald"] { --c: #2FBF8F; }
+.swatch[data-tint="crimson"] { --c: #E5484D; }
+@media (max-width: 760px) { .menu-swatches { display: none; } }
