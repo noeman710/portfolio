@@ -28,16 +28,19 @@
   try { const v = parseFloat(localStorage.getItem(KEY)); if (Number.isFinite(v)) hue = ((v % 360) + 360) % 360; } catch (e) {}
   paint();
 
+  let lastTick = 0;
   function fromEvent(e) {
     const b = wheel.getBoundingClientRect();
     const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
     hue = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
     paint();
+    const now = performance.now();
+    if (now - lastTick > 55) { lastTick = now; Sound.tick(hue); }
   }
   let dragging = false;
   wheel.addEventListener('pointerdown', (e) => { dragging = true; wheel.setPointerCapture(e.pointerId); fromEvent(e); });
   wheel.addEventListener('pointermove', (e) => { if (dragging) fromEvent(e); });
-  const end = () => { if (dragging) { dragging = false; save(); } };
+  const end = () => { if (dragging) { dragging = false; save(); Sound.pick(hue ?? BASE_HUE); } };
   wheel.addEventListener('pointerup', end);
   wheel.addEventListener('pointercancel', end);
   wheel.addEventListener('keydown', (e) => {
@@ -45,13 +48,13 @@
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') hue = (((hue ?? BASE_HUE) + step) % 360);
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') hue = (((hue ?? BASE_HUE) - step + 360) % 360);
     else return;
-    e.preventDefault(); paint(); save();
+    e.preventDefault(); paint(); save(); Sound.tick(hue);
   });
 
-  const open = (on) => { pop.hidden = !on; wheelBtn.setAttribute('aria-expanded', String(on)); };
+  const open = (on) => { if (on === pop.hidden) (on ? Sound.open() : Sound.close()); pop.hidden = !on; wheelBtn.setAttribute('aria-expanded', String(on)); };
   wheelBtn.addEventListener('click', (e) => { e.stopPropagation(); if (hue === null) { hue = 280; paint(); save(); } open(pop.hidden); });
-  blueBtn.addEventListener('click', () => { hue = null; paint(); save(); open(false); });
-  reset.addEventListener('click', () => { hue = null; paint(); save(); open(false); });
+  blueBtn.addEventListener('click', () => { hue = null; paint(); save(); open(false); Sound.pick(BASE_HUE); });
+  reset.addEventListener('click', () => { hue = null; paint(); save(); open(false); Sound.pick(BASE_HUE); });
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !e.target.closest('.menu-swatches')) open(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
 })();

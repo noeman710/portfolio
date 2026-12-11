@@ -6,6 +6,7 @@ const Sound = (() => {
   let ctx = null;
   let masterGain = null;
   let muted = false;
+  let lastPlay = 0; // when a sound last started, so the global click fallback never doubles up
   try {
     muted = localStorage.getItem('sound-muted') === '1';
   } catch (e) {}
@@ -28,6 +29,7 @@ const Sound = (() => {
 
   function tone({ freq = 440, duration = 0.08, type = 'sine', gain = 0.2, glideTo = null }) {
     const c = ensureContext();
+    lastPlay = performance.now();
     if (!c || muted) return;
     const osc = c.createOscillator();
     const g = c.createGain();
@@ -45,6 +47,7 @@ const Sound = (() => {
 
   function noiseBurst({ duration = 0.05, gain = 0.12, filterFreq = 2000 } = {}) {
     const c = ensureContext();
+    lastPlay = performance.now();
     if (!c || muted) return;
     const size = Math.max(1, Math.floor(c.sampleRate * duration));
     const buffer = c.createBuffer(1, size, c.sampleRate);
@@ -67,6 +70,7 @@ const Sound = (() => {
   return {
     resume,
     isMuted() { return muted; },
+    recentlyPlayed(ms = 80) { return performance.now() - lastPlay < ms; },
     setMuted(value) {
       muted = value;
       try { localStorage.setItem('sound-muted', value ? '1' : '0'); } catch (e) {}
@@ -115,6 +119,13 @@ const Sound = (() => {
       tone({ freq: 190, glideTo: 150, duration: 0.14, type: 'square', gain: 0.09 });
       setTimeout(() => tone({ freq: 160, glideTo: 120, duration: 0.2, type: 'square', gain: 0.09 }), 150);
     },
+    // colour wheel: a soft tick while dragging (pitch follows the hue) and a little chime when you let go
+    tick(hue) { tone({ freq: 360 + (hue / 360) * 720, duration: 0.05, type: 'sine', gain: 0.07 }); },
+    pick(hue) {
+      const f = 360 + (hue / 360) * 720;
+      tone({ freq: f, duration: 0.16, type: 'sine', gain: 0.14 });
+      setTimeout(() => tone({ freq: f * 1.5, duration: 0.2, type: 'sine', gain: 0.1 }), 70);
+    },
     boot() { tone({ freq: 220, glideTo: 460, duration: 0.5, type: 'sine', gain: 0.14 }); },
   };
 })();
@@ -129,6 +140,15 @@ function initSound() {
       btn.setAttribute('aria-pressed', next ? 'true' : 'false');
     });
   }
+
+  // Every click on an interactive element makes a sound. Specific sounds (open/close windows, coffee, etc.) play
+  // from their own handlers first; this bubbling listener only adds the generic click when none played.
+  const INTERACTIVE = 'button, a[href], [role="button"], [role="radio"], [role="switch"], [role="menuitem"], [data-open], .desktop-icon, .dock-item, .finder-file, .ctx-item, summary, label, input[type="checkbox"], input[type="radio"], select';
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted || !(e.target instanceof Element) || e.target.closest('[data-silent]')) return;
+    if (!e.target.closest(INTERACTIVE) || e.target.closest('#sound-toggle')) return;
+    if (!Sound.recentlyPlayed()) Sound.click();
+  });
 
   // The audio context can only start after a genuine user gesture.
   const wake = () => { Sound.resume(); };
