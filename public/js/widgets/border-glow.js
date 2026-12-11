@@ -88,8 +88,6 @@
   function init() {
     document.querySelectorAll('.widget').forEach((w) => apply(w));
     document.querySelectorAll('.os-window, .dock, .spotlight-box').forEach(applyTab);
-    const bar = document.querySelector('.menu-bar');
-    if (bar) applyTab(bar, { borderRadius: 0 });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
