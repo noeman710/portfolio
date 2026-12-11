@@ -1,20 +1,57 @@
-/* Background colour swatches in the menu bar.
-   The wallpapers are all blue; a hue shift on the wallpaper layers recolours any of them (see wallpaper.css). */
+/* Background colour: the default blue, or any colour from the wheel in the menu bar.
+   The wallpapers are all blue (hue ~217deg); rotating their hue recolours any of them (see wallpaper.css). */
 (function () {
-  const KEY = 'icon_tint';
-  const TINTS = ['blue', 'violet', 'emerald', 'crimson'];
+  const KEY = 'icon_hue';
+  const BASE_HUE = 217;
   const root = document.documentElement;
-  const swatches = [...document.querySelectorAll('.menu-swatches .swatch')];
+  const $ = (id) => document.getElementById(id);
+  const blueBtn = $('tint-blue'), wheelBtn = $('tint-wheel'), pop = $('wheel-pop');
+  const wheel = $('wheel'), knob = $('wheel-knob'), center = $('wheel-center'), reset = $('wheel-reset');
+  if (!blueBtn || !wheelBtn || !wheel) return;
 
-  function set(tint, save) {
-    if (!TINTS.includes(tint)) tint = 'blue';
-    root.dataset.tint = tint;
-    swatches.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.tint === tint)));
-    if (save) { try { localStorage.setItem(KEY, tint); } catch (e) {} }
+  let hue = null; // null = default blue
+
+  function paint() {
+    const custom = hue !== null;
+    root.dataset.tint = custom ? 'custom' : 'blue';
+    if (custom) root.style.setProperty('--hue-rot', (hue - BASE_HUE) + 'deg'); else root.style.removeProperty('--hue-rot');
+    blueBtn.setAttribute('aria-pressed', String(!custom));
+    wheelBtn.setAttribute('aria-pressed', String(custom));
+    const h = custom ? hue : BASE_HUE;
+    const a = (h * Math.PI) / 180, r = 54; // knob sits on the ring (ring radius 70, inner 39)
+    knob.style.transform = `translate(${Math.sin(a) * r}px, ${-Math.cos(a) * r}px)`;
+    center.style.background = custom ? `hsl(${h} 85% 58%)` : '#4F8FE6';
+    wheel.setAttribute('aria-valuenow', String(Math.round(h)));
   }
+  function save() { try { hue === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, String(Math.round(hue))); } catch (e) {} }
 
-  let saved = 'blue';
-  try { saved = localStorage.getItem(KEY) || 'blue'; } catch (e) {}
-  set(saved, false);
-  swatches.forEach((b) => b.addEventListener('click', () => { set(b.dataset.tint, true); if (window.Sound && Sound.click) Sound.click(); }));
+  try { const v = parseFloat(localStorage.getItem(KEY)); if (Number.isFinite(v)) hue = ((v % 360) + 360) % 360; } catch (e) {}
+  paint();
+
+  function fromEvent(e) {
+    const b = wheel.getBoundingClientRect();
+    const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
+    hue = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+    paint();
+  }
+  let dragging = false;
+  wheel.addEventListener('pointerdown', (e) => { dragging = true; wheel.setPointerCapture(e.pointerId); fromEvent(e); });
+  wheel.addEventListener('pointermove', (e) => { if (dragging) fromEvent(e); });
+  const end = () => { if (dragging) { dragging = false; save(); } };
+  wheel.addEventListener('pointerup', end);
+  wheel.addEventListener('pointercancel', end);
+  wheel.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 15 : 5;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') hue = (((hue ?? BASE_HUE) + step) % 360);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') hue = (((hue ?? BASE_HUE) - step + 360) % 360);
+    else return;
+    e.preventDefault(); paint(); save();
+  });
+
+  const open = (on) => { pop.hidden = !on; wheelBtn.setAttribute('aria-expanded', String(on)); };
+  wheelBtn.addEventListener('click', (e) => { e.stopPropagation(); if (hue === null) { hue = 280; paint(); save(); } open(pop.hidden); });
+  blueBtn.addEventListener('click', () => { hue = null; paint(); save(); open(false); });
+  reset.addEventListener('click', () => { hue = null; paint(); save(); open(false); });
+  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !e.target.closest('.menu-swatches')) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
 })();

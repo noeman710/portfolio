@@ -10,8 +10,6 @@
   background: #04070d;
 }
 
-/* background colour (menu bar swatches): shift the hue of the blue wallpapers */
-.liquid-bg, .wallpaper-aero { transition: filter .45s ease; }
-:root[data-tint="violet"] .liquid-bg, :root[data-tint="violet"] .wallpaper-aero { filter: hue-rotate(55deg); }
-:root[data-tint="emerald"] .liquid-bg, :root[data-tint="emerald"] .wallpaper-aero { filter: hue-rotate(-75deg) saturate(1.1); }
-:root[data-tint="crimson"] .liquid-bg, :root[data-tint="crimson"] .wallpaper-aero { filter: hue-rotate(150deg) saturate(1.2); }
+/* background colour (menu bar wheel): shift the hue of the blue wallpapers by --hue-rot */
+.liquid-bg, .wallpaper-aero { transition: filter .25s ease; }
+:root[data-tint="custom"] .liquid-bg, :root[data-tint="custom"] .wallpaper-aero { filter: hue-rotate(var(--hue-rot, 0deg)) saturate(1.15); }
