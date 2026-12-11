@@ -24,7 +24,7 @@ function ensureTangierMap() {
     <div class="maps-pin-marker">
       <span class="maps-pin-pulse"></span>
       <span class="maps-pin-pulse maps-pin-pulse-delay"></span>
-      <img class="maps-pin-avatar" src="/assets/images/portrait.jpg" alt="Noemane El Afia" title="Noemane El Afia — UX/UI Designer, Tangier, Morocco">
+      <img class="maps-pin-avatar" src="/assets/images/portrait-v2.jpg" alt="Noemane El Afia" title="Noemane El Afia — UX/UI Designer, Tangier, Morocco">
     </div>
   `;
 

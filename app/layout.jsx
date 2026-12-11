@@ -19,7 +19,7 @@ export const metadata = {
   authors: [{ name: 'Noemane El Afia' }],
   keywords: ['UX/UI designer', 'product designer', 'portfolio', 'Tangier', 'Morocco', 'Noemane El Afia', 'ICON'],
   alternates: { canonical: '/' },
-  icons: { icon: '/assets/favicon.png' },
+  icons: { icon: '/assets/favicon-v2.png' },
   openGraph: {
     type: 'website',
     siteName: 'ICON',
@@ -28,7 +28,7 @@ export const metadata = {
     url: '/',
     images: [OG_IMAGE],
   },
-  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/assets/images/portrait.jpg'] },
+  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: ['/assets/images/portrait-v2.jpg'] },
 };
 
 export const viewport = {
