@@ -116,7 +116,7 @@
     const add = (el, kind, minW) => {
       if (!visible(el)) return;
       const r = el.getBoundingClientRect();
-      if (r.width < minW || r.top < 36 || r.top > vh - 24) return;
+      if (r.width < minW || r.top < 36 || r.top > vh - 24 || r.right < 8 || r.left > vw - 8) return;
       list.push({ el, kind, left: r.left, right: r.right, top: effTop(kind, r.top) });
     };
     document.querySelectorAll('.os-window.is-visible').forEach((w) => add(w, 'window', 120));
@@ -1016,7 +1016,15 @@
     else setTimeout(waitStart, 500);
   })();
 
-  window.Poppy = { say, feel, visit: async (kind) => {
+  window.Poppy = {
+    world: {
+      surfaces: () => { if (performance.now() - surfT > 150) { surfaces = collect(); surfT = performance.now(); } return surfaces; },
+      rect: (st) => rectOf(st), same: sameSurf,
+      size: () => SIZE(), caseOpen: () => caseOpen(), caseWin: () => caseWin(),
+      poppy: () => ({ x: midX(), stand, grounded, away, started, sleeping }),
+      cursor: () => cursor,
+    },
+    say, feel, visit: async (kind) => {
     while (busy) await wait(200);
     busy = true;
     try {
