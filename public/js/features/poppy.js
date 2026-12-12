@@ -81,6 +81,8 @@
   let tipsGiven = 0, lastTip = 0;
   let lastQuip = 0;
   let hovering = false;
+  let dragging = false, dragPd = null, dragT = { x: 0, y: 0 }, suppressClick = false;
+  let hold = null;            // floating at a spot (the circle round selected text)
   let busy = false;           // the director is in the middle of something
   const seen = new Set();
   const cool = {};
@@ -213,7 +215,7 @@
   }
 
   function poseUpdate() {
-    root.classList.toggle('flying', flying);
+    root.classList.toggle('flying', flying || !!hold);
     root.classList.toggle('mini', grounded && !!stand && stand.kind === 'dockin');
     root.classList.toggle('walking', grounded && Math.abs(vx) > 8);
     const air = !grounded && !flying;
@@ -223,6 +225,16 @@
 
   function step(dt) {
     const S = SIZE();
+    if (dragging) {
+      const ox = pos.x;
+      pos.x += (dragT.x - pos.x) * 0.38; pos.y += (dragT.y - pos.y) * 0.38;
+      vx = (pos.x - ox) / Math.max(dt, 0.001) * 0.6; poseUpdate(); return;
+    }
+    if (hold) {
+      const k = Math.min(1, dt * 7), ox = pos.x;
+      pos.x += (hold.x - pos.x) * k; pos.y += (hold.y + Math.sin(performance.now() / 380) * 5 - pos.y) * k;
+      vx = (pos.x - ox) / Math.max(dt, 0.001) * 0.5; vy = 0; grounded = false; poseUpdate(); return;
+    }
     if (flying) { flyStep(dt); poseUpdate(); return; }
     if (grounded) {
       const r = rectOf(stand);
@@ -514,6 +526,7 @@
   ];
 
   btn.addEventListener('click', () => {
+    if (suppressClick) return;
     wakeUp(true);
     clicks++;
     lastActivity = Date.now();
@@ -704,6 +717,49 @@
   btn.addEventListener('pointerenter', () => { hovering = true; });
   btn.addEventListener('pointerleave', () => { hovering = false; });
 
+  /* ---------- picking her up: drag her somewhere and she drops down onto whatever is below ---------- */
+  function startDrag() {
+    dragging = true; hold = null; walkTarget = null;
+    if (flying) { flying = false; if (flyS) flyS.res(false); flyS = null; }
+    landRes = null; grounded = false; stand = null; vy = 0;
+    wakeUp(true); lastActivity = Date.now();
+    dragT = { x: pos.x, y: pos.y }; root.classList.add('is-held');
+    feel('surprised', 1200); snd('poppySurprised'); wake();
+    say(rand([['Whoa! Put me down gently!'], ['Wheee! 🎈'], ["Hey, I'm flying! Sort of."]]), { priority: 5, force: true });
+  }
+  function endDrag() {
+    dragging = false; root.classList.remove('is-held'); hovering = false;
+    vx = 0; vy = 0; grounded = false; lastStand = null; landRes = () => {};   // fall by herself, no auto-flight
+    feel('happy', 1800); snd('poppyHappy'); wake();
+    say(rand([['Nice spot! 💙'], ['Home sweet home! 🏠'], ['Ooh, I like it here.']]), { priority: 4, force: true });
+  }
+  btn.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    dragPd = { x: e.clientX, y: e.clientY, moved: false };
+    try { btn.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  btn.addEventListener('pointermove', (e) => {
+    if (!dragPd) return;
+    if (!dragPd.moved && Math.hypot(e.clientX - dragPd.x, e.clientY - dragPd.y) > 6) { dragPd.moved = true; startDrag(); }
+    if (dragging) dragT = { x: clamp(e.clientX - SIZE() / 2, 0, vw - SIZE()), y: clamp(e.clientY - SIZE() * 0.4, 30, vh - SIZE()) };
+  });
+  const dragUp = () => { const m = dragPd && dragPd.moved; dragPd = null; if (m) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 80); endDrag(); } };
+  btn.addEventListener('pointerup', dragUp);
+  btn.addEventListener('pointercancel', dragUp);
+
+  // used by her friends: float at a spot (e.g. in the circle round selected text), then let go
+  function holdAt(x, y, lx, ly) {
+    if (dragging || away) return;
+    hold = { x: clamp(x - SIZE() / 2, 0, vw - SIZE()), y: clamp(y - SIZE() / 2, 30, vh - SIZE()) };
+    lookOverride = lx != null ? { x: lx, y: ly } : null;
+    if (flying) { flying = false; if (flyS) flyS.res(false); flyS = null; }
+    landRes = null; grounded = false; stand = null; walkTarget = null; wake();
+  }
+  function releaseHold() {
+    if (!hold) return;
+    hold = null; lookOverride = null; vx = 0; vy = 0; landRes = () => {}; lastStand = null; wake();
+  }
+
   /* ---------- director: she does her own thing ---------- */
   const caseWin = () => $('#win-case-viewer');
   const caseOpen = () => { const w = caseWin(); return !!w && w.classList.contains('is-visible'); };
@@ -817,7 +873,7 @@
   (async function director() {
     for (;;) {
       await wait(900 + Math.random() * 2100);
-      if (!started || away || sleeping || busy || hovering || !grounded) continue;
+      if (!started || away || sleeping || busy || hovering || !grounded || dragging || hold) continue;
       if (document.hidden || mascotsOff()) continue;
       if (caseOpen() && !inCase) { caseMode(); continue; }
       if (reduced) continue;
@@ -991,6 +1047,7 @@
     clearTimeout(selT);
     selT = setTimeout(async () => {
       const r = selectionRect();
+      if (document.querySelector('.pf-layer')) return;          // her friends run this one (they form a circle round the text)
       if (!r || !started || away || sleeping || busy || hovering || reduced || mascotsOff() || Date.now() - lastSel < 20000) return;
       lastSel = Date.now(); busy = true;
       try {
@@ -1059,6 +1116,7 @@
       size: () => SIZE(), caseOpen: () => caseOpen(), caseWin: () => caseWin(),
       poppy: () => ({ x: midX(), stand, grounded, away, started, sleeping }),
       cursor: () => cursor,
+      hold: holdAt, release: releaseHold,
     },
     say, feel, visit: async (kind) => {
     while (busy) await wait(200);

@@ -14,6 +14,8 @@
   const W = () => window.Poppy && window.Poppy.world;
 
   const FAMILY = [
+    { id: 'boo', name: 'Boo', c1: '#FFFFFF', c2: '#BFCDEE', pitch: 0.8, scale: 1, eyeY: 42, ink: '#1B2340',
+      d: 'M16 92 L16 46 C16 22 31 6 50 6 C69 6 84 22 84 46 L84 92 L73 81 L62 92 L50 81 L38 92 L27 81Z' },
     { id: 'mochi', name: 'Mochi', c1: '#B6F5CF', c2: '#46C98A', pitch: 0.9, scale: 0.78, eyeY: 46,
       d: 'M50 8 C78 6 96 30 92 56 C88 82 68 94 46 92 C22 90 6 74 9 50 C12 26 28 10 50 8Z' },
     { id: 'pip', name: 'Pip', c1: '#FFD9A0', c2: '#FF9A3C', pitch: 1.25, scale: 0.7, eyeY: 62,
@@ -23,10 +25,11 @@
     { id: 'nimbus', name: 'Nimbus', c1: '#FFF2A8', c2: '#F6C83B', pitch: 1.4, scale: 0.8, eyeY: 58,
       d: 'M26 82 C8 82 4 58 24 54 C22 34 46 26 56 40 C68 28 92 40 84 60 C98 64 94 84 76 82Z' },
   ];
-  const BUBBLES = ['💙', '!', '♪', '✨', '☺'];
-  const HOME_PREF = { mochi: ['widget', 'dock'], pip: ['dock', 'icon'], dew: ['icon', 'widget'], nimbus: ['window', 'widget', 'dock'] };
+  const BUBBLES = ['💙', '!', '♪', '✨', '☺', '👻'];
+  const HOME_PREF = { boo: ['window', 'widget', 'dock'], mochi: ['widget', 'dock'], pip: ['dock', 'icon'], dew: ['icon', 'widget'], nimbus: ['window', 'widget', 'dock'] };
   // two sentences each, in their own voice
   const QUIPS = {
+    boo: ['Boo! ...Did I scare you? No? That is fine, I will keep practising.', 'I am not spooky, just shy and a little see-through.', 'Ghosts love dark mode. We feel very at home here.', 'I float, you scroll. We are basically the same.', 'Shh, the cursor is watching. Act natural.'],
     mochi: ['I could nap on this widget forever. It is so warm up here.', 'Do you think clouds taste like marshmallow? I vote yes.', 'Snack break soon? I always say yes to snack breaks.', 'Slow scrolling is the best scrolling. Take your time.', 'I love my squishy shape. It is great for naps.'],
     pip: ['Faster! Higher! Come on, jump with me.', 'I am a triangle with big plans. Watch me take over the dock.', 'Ooh, click something! I dare you.', 'I have so much energy today. Somebody give me a window to bounce on.', 'Pointy shapes get things done. Just saying.'],
     dew: ['Look at that spacing. Somebody really cared about the details.', 'Good design is quiet. Like a raindrop, really.', 'I like it when things line up. It makes me feel calm.', 'Noticing the small things is my favourite hobby. Try it with me.', 'Take a breath. The best ideas show up when you slow down.'],
@@ -60,15 +63,15 @@
       <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${g}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="${def.c1}"/><stop offset="1" stop-color="${def.c2}"/></radialGradient></defs>
       <path d="${def.d}" fill="url(#${g})"/>
       <g class="pf-face" style="transform:translate(calc(var(--lx,0)*3px),calc(var(--ly,0)*2px))">
-        <rect class="pf-eye" x="33" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="#fff"/>
-        <rect class="pf-eye" x="58" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="#fff"/>
-        <path class="pf-smile" d="M43 ${def.eyeY + 14} Q50 ${def.eyeY + 20} 57 ${def.eyeY + 14}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <ellipse cx="27" cy="${def.eyeY + 10}" rx="5" ry="3" fill="#fff" opacity=".28"/><ellipse cx="73" cy="${def.eyeY + 10}" rx="5" ry="3" fill="#fff" opacity=".28"/>
+        <rect class="pf-eye" x="33" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
+        <rect class="pf-eye" x="58" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
+        <path class="pf-smile" d="M43 ${def.eyeY + 14} Q50 ${def.eyeY + 20} 57 ${def.eyeY + 14}" stroke="${def.ink || '#fff'}" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="27" cy="${def.eyeY + 10}" rx="5" ry="3" fill="${def.ink ? '#FF9DB8' : '#fff'}" opacity="${def.ink ? .55 : .28}"/><ellipse cx="73" cy="${def.eyeY + 10}" rx="5" ry="3" fill="${def.ink ? '#FF9DB8' : '#fff'}" opacity="${def.ink ? .55 : .28}"/>
       </g></svg></span></button>`;
     layer.appendChild(el);
     const f = {
       def, el, btn: el.querySelector('.pf-btn'), body: el.querySelector('.pf-body'), bub: el.querySelector('.pf-bub'),
-      x: 0, y: -200, stand: null, home: null, talking: false, drag: false, lookAt: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
+      x: 0, y: -200, stand: null, home: null, float: null, talking: false, drag: false, lookAt: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
     };
     f.btn.addEventListener('pointerenter', () => { f.hover = true; });
     f.btn.addEventListener('pointerleave', () => { f.hover = false; });
@@ -123,7 +126,7 @@
     bubble(f, rand(['Whoa!', 'Wheee!', 'Ooh, up we go!']), 1400);
   }
   async function endDrag(f) {
-    f.drag = false; f.el.classList.remove('is-held'); f.el.style.zIndex = '';
+    f.drag = false; f.hover = false; f.el.classList.remove('is-held'); f.el.style.zIndex = '';
     const list = surfaceList(), cx = f.x + f.size / 2, feet = f.y + f.size;
     let to = list.filter((q) => cx > q.left + 4 && cx < q.right - 4 && q.top >= feet - 24).sort((a, b) => a.top - b.top)[0];
     if (!to) to = list.find((q) => q.kind === 'floor');
@@ -159,6 +162,7 @@
       const r0 = rectOf(st); if (!r0) return res(false);
       const half = f.size / 2;
       const fx = clamp(landC, r0.left + half, r0.right - half) - r0.left;
+      if (f.tween) f.tween.res(false);
       f.tween = { st, fx, t: 0, x0: f.x, y0: f.y, res, dur: 0, arc: 0 };
       const tx = r0.left + fx - half, ty = r0.top - f.size + FEET;
       const dist = Math.hypot(tx - f.x, ty - f.y);
@@ -169,6 +173,7 @@
   }
   function hopInPlace(f) {
     const st = f.stand, r = rectOf(st); if (!r) return;
+    if (f.tween) return;
     f.tween = { st, fx: f.x + f.size / 2 - r.left, t: 0, x0: f.x, y0: f.y, res: () => {}, dur: 0.45, arc: 34 };
     f.stand = null;
   }
@@ -193,14 +198,18 @@
     const dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts;
     const w = W(); if (!w) return;
     const P = w.poppy();
-    const show = P.started && !P.away && !document.hidden;
+    const show = P.started && !P.away && !document.hidden && document.documentElement.dataset.mascots !== 'off';
     layer.classList.toggle('is-off', !show);
     if (!show) return;
     const cur = w.cursor();
     for (const f of friends) {
       if (!f.ready) continue;
       const sz = w.size(); if (sz !== f.size) { f.size = sz; f.el.style.setProperty('--sz', sz + 'px'); }
-      if (f.drag) {
+      if (f.float) {
+        const k = Math.min(1, dt * 7), px = f.x;
+        f.x += (f.float.x - f.x) * k; f.y += (f.float.y + Math.sin(ts / 400 + f.def.pitch * 5) * 5 - f.y) * k;
+        f.el.style.setProperty('--tilt', clamp((f.x - px) * 1.2, -14, 14).toFixed(1) + 'deg');
+      } else if (f.drag) {
         const px = f.x; f.x += (f.tx - f.x) * 0.38; f.y += (f.ty - f.y) * 0.38;
         f.el.style.setProperty('--tilt', clamp((f.x - px) * 1.4, -22, 22).toFixed(1) + 'deg');
       } else if (f.tween) stepTween(f, dt);
@@ -218,6 +227,8 @@
           if (c < r.left - 8 || c > r.right + 8) { f.stand = null; fall(f); }
         }
       }
+      if (!f.stand && !f.tween && !f.drag && !f.float && ts - (f.fallT || 0) > 600) { f.fallT = ts; fall(f); }
+      f.el.classList.toggle('is-floating', !!f.float);
       f.el.classList.toggle('is-walking', !!f.stand && Math.abs(f.vx) > 8 && !f.drag);
       const look = f.lookAt || (cur.has ? cur : null), mx = f.x + f.size / 2, my = f.y + f.size / 2;
       f.el.style.setProperty('--lx', clamp((f.vx && !f.lookAt ? Math.sign(f.vx) * 400 : (look ? look.x - mx : 0)) / 300, -1, 1).toFixed(2));
@@ -286,7 +297,7 @@
     } else { bubble(f, rand(BUBBLES), 1200); hopInPlace(f); await wait(500); }
   }
 
-  /* ---------- selecting text: they all come over and look curiously ---------- */
+  /* ---------- selecting text: they float up and circle slowly round the selected area ---------- */
   let lastSel = 0, selT = 0, gathering = false;
   const selRect = () => {
     const sel = getSelection();
@@ -297,37 +308,33 @@
   document.addEventListener('selectionchange', () => {
     clearTimeout(selT);
     selT = setTimeout(async () => {
-      const w = W(), r = selRect();
-      if (!w || !r || gathering || convoOn || reduced || document.documentElement.dataset.mascots === 'off' || Date.now() - lastSel < 15000) return;
+      const w = W(), r0 = selRect();
+      if (!w || !r0 || gathering || convoOn || reduced || document.documentElement.dataset.mascots === 'off' || Date.now() - lastSel < 15000) return;
       const P = w.poppy(); if (!P.started || P.away) return;
-      const crew = friends.filter((f) => f.ready && !f.drag && !f.hover);
+      const crew = friends.filter((f) => f.ready && !f.drag);
       if (!crew.length) return;
       lastSel = Date.now(); gathering = true;
-      crew.forEach((f) => { f.talking = true; });
+      crew.forEach((f) => { f.talking = true; f.hover = false; if (f.tween) { f.tween.res(false); f.tween = null; } f.stand = null; f.walkTo = null; });
+      const withPoppy = P.grounded || P.stand;
+      const n = crew.length + (withPoppy ? 1 : 0), t0 = performance.now();
       try {
-        const list = surfaceList(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        let best = null, bd = 1e9;
-        for (const q of list) {
-          const x = clamp(cx, q.left, q.right), d = Math.hypot(x - cx, q.top - cy) + (q.kind === 'floor' ? 160 : 0) + (q.kind === 'text' ? 40 : 0);
-          if (d < bd) { bd = d; best = q; }
-        }
-        if (!best) return;
-        await Promise.all(crew.map(async (f, i) => {
-          const sx = (i - (crew.length - 1) / 2) * f.size * 0.95;
-          const x = clamp(cx + sx, best.left + f.size / 2, best.right - f.size / 2);
-          await wait(i * 220);
-          if (!w.same(f.stand, best)) await hopTo(f, best, x); else await walk(f, x, 100, 3000);
-          f.lookAt = { x: cx, y: cy };
-        }));
-        crew.forEach((f) => { f.lookAt = { x: cx, y: cy }; });
-        const one = rand(crew); happy(one, 1800); bubble(one, rand(['Ooh, what does it say? 👀', 'Reading time! 🧐', 'Wait, I want to read that too!']), 2600);
-        const end = Date.now() + 6000;
-        while (Date.now() < end && selRect()) {
-          crew.forEach((f, i) => { f.body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${(i + Math.floor(Date.now() / 900)) % 2 ? 8 : -8}deg)` }, { transform: 'rotate(0)' }], { duration: 900, easing: 'ease-in-out' }); });
-          await wait(900);
+        const spoke = rand(crew); happy(spoke, 1800); bubble(spoke, rand(['Ooh, what does it say? 👀', 'Reading time! 🧐', 'Wait, I want to read that too!']), 2600);
+        while (performance.now() - t0 < 12000) {
+          const r = selRect(); if (!r) break;
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2, S = crew[0].size;
+          const rx = Math.max(r.width / 2 + S * 0.9, S * 1.5), ry = Math.max(r.height / 2 + S * 0.9, S * 1.1);
+          const ang = ((performance.now() - t0) / 1000) * 0.55;       // slow orbit
+          const spot = (i) => {
+            const a = ang + (i / n) * Math.PI * 2;
+            return { x: clamp(cx + Math.cos(a) * rx, S / 2, innerWidth - S / 2), y: clamp(cy + Math.sin(a) * ry, 30 + S / 2, innerHeight - S / 2 - 8) };
+          };
+          crew.forEach((f, i) => { const q = spot(i); f.float = { x: q.x - f.size / 2, y: q.y - f.size / 2 }; f.lookAt = { x: cx, y: cy }; });
+          if (withPoppy) { const q = spot(crew.length); w.hold(q.x, q.y, cx, cy); }
+          await wait(80);
         }
       } catch (e) {} finally {
-        crew.forEach((f) => { f.lookAt = null; f.talking = false; });
+        crew.forEach((f) => { f.float = null; f.lookAt = null; f.talking = false; });
+        try { w.release(); } catch (e) {}
         gathering = false;
       }
     }, 600);

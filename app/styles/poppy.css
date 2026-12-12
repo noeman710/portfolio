@@ -89,3 +89,7 @@
 .poppy.mini .poppy-btn { transform: scale(.56); }
 
 :root[data-mascots="off"] .poppy { display: none !important; }
+
+.poppy.is-held .poppy-btn { cursor: grabbing; }
+.poppy-btn { touch-action: none; cursor: grab; }
+.poppy.is-held .poppy-body { animation: none; transform: scale(1.1); filter: drop-shadow(0 14px 18px rgba(0,0,0,.4)); }
