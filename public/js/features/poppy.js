@@ -619,7 +619,7 @@
       const now = w.classList.contains('is-visible');
       if (now && !was) {
         seen.add('win:' + id); seen.add(id); lastActivity = Date.now(); wakeUp(true);
-        if (id !== 'case-viewer') setTimeout(() => curious(w, 'open'), 600);
+        if (id !== 'case-viewer') setTimeout(() => openTour(w, id), 500);
         const l = WIN_LINES[id];
         if (l) react('win:' + id, l[0], { emotion: l[1], sound: 'poppyHi', every: 45000 });
         if (document.querySelectorAll('.os-window.is-visible').length >= 4) react('many', ['Wow. Someone loves multitasking. 😅'], { emotion: 'surprised', sound: 'poppySurprised', every: 90000 });
@@ -870,6 +870,59 @@
     } finally { lookOverride = null; walkTarget = null; busy = false; }
   }
 
+
+  /* ---------- opening a folder/app: she goes to its icon, twirls around your cursor, flies to the window and plays ---------- */
+  const APP_FOCUS = {
+    work: ['Focus tip: open any .case file for the full story.', 'Every project explains the problem, the goal and the process.'],
+    about: ['Focus tip: scroll down for the experience and skills.'],
+    mail: ['Focus tip: a short, clear message is perfect.'],
+    photos: ['Focus tip: click a photo to see it bigger.'],
+    maps: ['Focus tip: this is where Noemane works from.'],
+    notes: ['Focus tip: Send delivers it straight to his inbox.'],
+  };
+  let lastTour = 0;
+  async function openTour(w, id) {
+    if (!started || away || sleeping || hovering || reduced || phone() || !w) return;
+    if (Date.now() - lastTour < 8000) return;
+    lastTour = Date.now();
+    walkTarget = null; walkRes && walkRes(false);          // drop whatever she was wandering to
+    for (let i = 0; busy && i < 30; i++) await wait(200);
+    if (busy || !w.classList.contains('is-visible')) return;
+    busy = true; lastCurious = Date.now();
+    try {
+      await wait(350);
+      surfaces = collect(); surfT = performance.now();
+      // 1. go to where the icon of that folder / app lives
+      const icon = pick(`[data-open="${id}"]:not(.finder-file)`);
+      if (icon && !w.contains(icon)) {
+        await routeToElement(icon);
+        const r = icon.getBoundingClientRect();
+        lookOverride = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        feel('happy', 1400); snd('poppyHi'); hop(); await wait(600);
+      }
+      // 2. twirl around the area of the cursor
+      if (cursor.has && grounded) {
+        lookOverride = { x: cursor.x, y: cursor.y };
+        const r = rectOf(stand), S = SIZE();
+        if (r) await walkTo(clamp(cursor.x, r.left + S * 0.4, r.right - S * 0.4), 90, 2500);
+        quip('Whee, round and round! 🌀', 1800, 'happy');
+        for (let i = 0; i < 2; i++) { body.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 520, easing: 'ease-in-out' }); snd('poppyBlip', 1.2 + i * 0.3); await wait(560); }
+      }
+      lookOverride = null;
+      // 3. fly to the top edge of the window and play
+      surfaces = collect(); surfT = performance.now();
+      const top = surfaces.find((q) => q.el === w);
+      if (top && !away) {
+        const S = SIZE();
+        await fly(top, top.left + S + Math.random() * Math.max(10, top.right - top.left - S * 2));
+        for (let i = 0; i < 3 && grounded && !hovering; i++) { snd('poppyHappy'); await bounceUp(400); await wait(120); }
+        if (Math.random() < 0.6) await flip(); else await dance();
+        const f = APP_FOCUS[id];
+        if (f && !away) await say(f, { priority: 2, emotion: 'happy', sound: 'poppyHi' });
+      }
+    } finally { lookOverride = null; walkTarget = null; busy = false; }
+  }
+
   // moving a window by its title bar
   let dragStart = null;
   document.addEventListener('pointerdown', (e) => {
@@ -884,18 +937,19 @@
   }, true);
 
   /* ---------- extra commentary while you read ---------- */
+  // [greeting, what to focus on]
   const CASE_LINES = {
-    ruvaty: ['Ruvaty! Social media scheduling, but make it pretty. 📅', 'Dashboards that do not make your eyes hurt.'],
-    roux: ['ROUX. Mmm, this one has taste. 😋', 'Look at the details.'],
-    sura: ['Sura! Love the mood of this one. 🌿'],
-    'centre orl tanger': ["A real clinic, right here in Tangier. 🏥", 'Good UX matters most when people are stressed.'],
-    luma: ['LUMA is so clean. ✨', 'Notice the spacing. Chef kiss.'],
-    styla: ['Styla! Fashion energy. 👗'],
-    aureum: ['Aureum feels expensive. 💎', 'Gold on dark, always works.'],
-    aetherix: ['Aetherix! Very futuristic. 🚀'],
-    esivo: ['Esivo! Scroll down, there is more. 👇'],
+    ruvaty: ['Ruvaty! Social media scheduling, but make it pretty. 📅', 'Focus on: the approval flow, and how the coming-soon site earns platform trust.'],
+    roux: ['ROUX. Mmm, this one has taste. 😋', 'Focus on: concrete, light and shadow. That is the whole identity.'],
+    sura: ['Sura! Love the mood of this one. 🌿', 'Focus on: trust through precision, not decoration.'],
+    'centre orl tanger': ['A real clinic, right here in Tangier. 🏥', 'Focus on: the bilingual French/Arabic booking flow.'],
+    luma: ['LUMA is so clean. ✨', 'Focus on: the scroll from emotional wow down to hard technical proof.'],
+    styla: ['Styla! Fashion energy. 👗', 'Focus on: how products become easy to find.'],
+    aureum: ['Aureum feels expensive. 💎', 'Focus on: restraint. Look at the negative space.'],
+    aetherix: ['Aetherix! Very futuristic. 🚀', 'Focus on: cinematic visuals balanced with real specs.'],
+    esivo: ['Esivo! Deep tech, made approachable. 🔬', 'Focus on: making technical hardware feel credible.'],
   };
-  const CASE_MORE = ['Still reading? You have good taste. 🥹', 'Pro tip: the process is the best part.', 'Noemane would love to hear what you think. 💌'];
+  const CASE_TIP = [['Pro tip: read "The problem" and "The goal" first.', 'That is where the thinking is. 🧠']];
   let caseSeenTitle = '', caseTimers = [];
   function caseWatch() {
     caseTimers.forEach(clearTimeout); caseTimers = [];
@@ -904,8 +958,9 @@
     if (!title || title === caseSeenTitle && Date.now() - caseWatch.t < 20000) return;
     caseSeenTitle = title; caseWatch.t = Date.now();
     const key = title.trim().toLowerCase();
-    caseTimers.push(setTimeout(() => { if (caseOpen() && !away && !sleeping) say(CASE_LINES[key] || [`${title}... nice one. 👀`], { priority: 3, emotion: 'happy', sound: 'poppyHi', force: false }); }, 6500));
-    caseTimers.push(setTimeout(() => { if (caseOpen() && !away && !sleeping) say([rand(CASE_MORE)], { priority: 2, emotion: 'love', sound: 'poppyLove' }); }, 26000));
+    caseTimers.push(setTimeout(() => { if (caseOpen() && !away && !sleeping) say(CASE_LINES[key] || [`${title}... nice one. 👀`, 'Focus on: the problem and the goal.'], { priority: 3, emotion: 'happy', sound: 'poppyHi', force: false }); }, 6500));
+    caseTimers.push(setTimeout(() => { if (caseOpen() && !away && !sleeping) say(rand(CASE_TIP), { priority: 2, emotion: 'happy', sound: 'poppyHi' }); }, 20000));
+    caseTimers.push(setTimeout(() => { if (caseOpen() && !away && !sleeping) say([rand(CASE_MORE)], { priority: 2, emotion: 'love', sound: 'poppyLove' }); }, 45000));
   }
   let aboutTimers = [];
   function aboutWatch(open) {
