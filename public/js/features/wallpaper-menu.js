@@ -18,6 +18,16 @@
     try { return localStorage.getItem(KEY) || 'liquid'; } catch (e) { return 'liquid'; }
   }
 
+  // mascots on/off (Poppy and her friends)
+  const MKEY = 'icon_mascots';
+  const mascotsHidden = () => document.documentElement.dataset.mascots === 'off';
+  function setMascots(on) {
+    document.documentElement.dataset.mascots = on ? 'on' : 'off';
+    try { localStorage.setItem(MKEY, on ? 'on' : 'off'); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('mascots:set', { detail: on }));
+  }
+  try { if (localStorage.getItem(MKEY) === 'off') document.documentElement.dataset.mascots = 'off'; } catch (e) {}
+
   window.deskMenuExtras = function () {
     const now = current();
     return [
@@ -29,6 +39,9 @@
         check: o.id === now,
         run: () => window.dispatchEvent(new CustomEvent('wallpaper:set', { detail: o.id })),
       })),
+      '-',
+      { head: 'Mascots' },
+      { text: mascotsHidden() ? 'Show mascots' : 'Hide mascots', run: () => setMascots(mascotsHidden()) },
     ];
   };
 })();

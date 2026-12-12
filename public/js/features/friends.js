@@ -244,46 +244,95 @@
   async function director(f, i) {
     await wait(1500 + i * 900);
     for (;;) {
-      await wait(1100 + Math.random() * 2600);
+      await wait(700 + Math.random() * 1700);
       const w = W(); if (!w || f.tween || !f.stand || f.hover || f.drag || f.talking || document.hidden) continue;
-      const P = w.poppy(); if (!P.started || P.away) continue;
+      const P = w.poppy(); if (!P.started || P.away || document.documentElement.dataset.mascots === 'off') continue;
       if (reduced) continue;
-      const list = surfaceList();
-      const r = Math.random();
-      try {
-        if (f.home && !w.same(f.stand, f.home) && Math.random() < 0.4) {          // drift back to their own spot
-          const hs = list.find((q) => w.same(q, f.home));
-          if (hs) { await hopTo(f, hs, hs.left + f.size + Math.random() * Math.max(1, hs.right - hs.left - f.size * 2)); continue; }
-        }
-        if (w.caseOpen() && r < 0.55) {
-          const cw = w.caseWin(), s = list.find((q) => q.el === cw);
-          if (s) {
-            if (!w.same(f.stand, s)) await hopTo(f, s, s.left + 40 + Math.random() * (s.right - s.left - 80));
-            happy(f, 2000); for (let k = 0; k < 2; k++) { hopInPlace(f); await wait(500); } continue;
-          }
-        }
-        if (r < 0.34) {
-          const rr = rectOf(f.stand); if (!rr) continue;
-          await walk(f, rr.left + f.size / 2 + Math.random() * (rr.right - rr.left - f.size), 38 + Math.random() * 30);
-        } else if (r < 0.58 && P.stand && P.grounded) {                       // gather round Poppy
-          const ps = list.find((q) => w.same(q, P.stand));
-          if (ps) {
-            const side = Math.random() < 0.5 ? -1 : 1;
-            if (!w.same(f.stand, ps)) await hopTo(f, ps, P.x + side * (50 + Math.random() * 50));
-            else await walk(f, P.x + side * (50 + Math.random() * 40), 70);
-            happy(f, 1200); bubble(f, rand(BUBBLES));
-          }
-        } else if (r < 0.80) {
-          const others = list.filter((q) => !w.same(q, f.stand) && q.kind !== 'floor');
-          if (others.length) { const s = rand(others); await hopTo(f, s, s.left + f.size + Math.random() * Math.max(1, s.right - s.left - f.size * 2)); }
-        } else if (r < 0.9) {
-          happy(f, 1800);
-          for (let k = 0; k < 4; k++) { f.body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${k % 2 ? 10 : -10}deg) translateY(-6px)` }, { transform: 'rotate(0)' }], { duration: 280, easing: 'ease-in-out' }); snd('poppyBlip', f.def.pitch * (1 + k * 0.12)); await wait(280); }
-        } else { bubble(f, rand(BUBBLES), 1200); hopInPlace(f); }
-      } catch (e) {}
+      try { await Promise.race([act(f, w, P), wait(9000)]); } catch (e) {}
       f.walkTo = null;
     }
   }
+  async function act(f, w, P) {
+    const list = surfaceList();
+    const r = Math.random();
+    if (f.home && !w.same(f.stand, f.home) && Math.random() < 0.35) {          // drift back to their own spot
+      const hs = list.find((q) => w.same(q, f.home));
+      if (hs) { await hopTo(f, hs, hs.left + f.size + Math.random() * Math.max(1, hs.right - hs.left - f.size * 2)); return; }
+    }
+    if (w.caseOpen() && r < 0.55) {
+      const cw = w.caseWin(), s = list.find((q) => q.el === cw);
+      if (s) {
+        if (!w.same(f.stand, s)) await hopTo(f, s, s.left + 40 + Math.random() * (s.right - s.left - 80));
+        happy(f, 2000); for (let k = 0; k < 2; k++) { hopInPlace(f); await wait(500); } return;
+      }
+    }
+    if (r < 0.3) {
+      const rr = rectOf(f.stand); if (!rr) return;
+      await walk(f, rr.left + f.size / 2 + Math.random() * (rr.right - rr.left - f.size), 45 + Math.random() * 35);
+    } else if (r < 0.5 && P.stand && P.grounded) {                       // gather round Poppy
+      const ps = list.find((q) => w.same(q, P.stand));
+      if (ps) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        if (!w.same(f.stand, ps)) await hopTo(f, ps, P.x + side * (60 + Math.random() * 50));
+        else await walk(f, P.x + side * (60 + Math.random() * 40), 70);
+        happy(f, 1200); bubble(f, rand(BUBBLES));
+      }
+    } else if (r < 0.75) {
+      const others = list.filter((q) => !w.same(q, f.stand) && q.kind !== 'floor');
+      if (others.length) { const s = rand(others); await hopTo(f, s, s.left + f.size + Math.random() * Math.max(1, s.right - s.left - f.size * 2)); }
+    } else if (r < 0.9) {
+      happy(f, 1800);
+      for (let k = 0; k < 4; k++) { f.body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${k % 2 ? 10 : -10}deg) translateY(-6px)` }, { transform: 'rotate(0)' }], { duration: 280, easing: 'ease-in-out' }); snd('poppyBlip', f.def.pitch * (1 + k * 0.12)); await wait(280); }
+    } else { bubble(f, rand(BUBBLES), 1200); hopInPlace(f); await wait(500); }
+  }
+
+  /* ---------- selecting text: they all come over and look curiously ---------- */
+  let lastSel = 0, selT = 0, gathering = false;
+  const selRect = () => {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || sel.toString().trim().length < 3 || !sel.rangeCount) return null;
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    return r.width && r.bottom > 40 && r.top < innerHeight - 40 ? r : null;
+  };
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(selT);
+    selT = setTimeout(async () => {
+      const w = W(), r = selRect();
+      if (!w || !r || gathering || convoOn || reduced || document.documentElement.dataset.mascots === 'off' || Date.now() - lastSel < 15000) return;
+      const P = w.poppy(); if (!P.started || P.away) return;
+      const crew = friends.filter((f) => f.ready && !f.drag && !f.hover);
+      if (!crew.length) return;
+      lastSel = Date.now(); gathering = true;
+      crew.forEach((f) => { f.talking = true; });
+      try {
+        const list = surfaceList(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        let best = null, bd = 1e9;
+        for (const q of list) {
+          const x = clamp(cx, q.left, q.right), d = Math.hypot(x - cx, q.top - cy) + (q.kind === 'floor' ? 160 : 0) + (q.kind === 'text' ? 40 : 0);
+          if (d < bd) { bd = d; best = q; }
+        }
+        if (!best) return;
+        await Promise.all(crew.map(async (f, i) => {
+          const sx = (i - (crew.length - 1) / 2) * f.size * 0.95;
+          const x = clamp(cx + sx, best.left + f.size / 2, best.right - f.size / 2);
+          await wait(i * 220);
+          if (!w.same(f.stand, best)) await hopTo(f, best, x); else await walk(f, x, 100, 3000);
+          f.lookAt = { x: cx, y: cy };
+        }));
+        crew.forEach((f) => { f.lookAt = { x: cx, y: cy }; });
+        const one = rand(crew); happy(one, 1800); bubble(one, rand(['Ooh, what does it say? 👀', 'Reading time! 🧐', 'Wait, I want to read that too!']), 2600);
+        const end = Date.now() + 6000;
+        while (Date.now() < end && selRect()) {
+          crew.forEach((f, i) => { f.body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${(i + Math.floor(Date.now() / 900)) % 2 ? 8 : -8}deg)` }, { transform: 'rotate(0)' }], { duration: 900, easing: 'ease-in-out' }); });
+          await wait(900);
+        }
+      } catch (e) {} finally {
+        crew.forEach((f) => { f.lookAt = null; f.talking = false; });
+        gathering = false;
+      }
+    }, 600);
+  });
+  window.addEventListener('mascots:set', (e) => { if (!e.detail) friends.forEach((f) => { f.el.classList.remove('is-talking'); }); });
 
   /* ---------- talking: little thoughts now and then, and chats with each other and with Poppy ---------- */
   let convoOn = false;

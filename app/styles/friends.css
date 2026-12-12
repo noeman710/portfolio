@@ -22,3 +22,5 @@
 .pf-friend.is-held .pf-body { --tilt: 0deg; transform: rotate(var(--tilt)) scale(1.1); transition: transform .08s linear; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
 .pf-friend.is-held .pf-eye { transform: scaleY(1.15); animation: none; }
 @media (prefers-reduced-motion: reduce) { .pf-eye, .pf-body { animation: none !important; } }
+
+:root[data-mascots="off"] .pf-layer { display: none !important; }

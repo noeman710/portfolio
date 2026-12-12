@@ -87,3 +87,5 @@
 /* sitting in the dock: app-icon sized */
 .poppy-btn { transition: transform .25s cubic-bezier(.3,1.6,.5,1); transform-origin: center bottom; }
 .poppy.mini .poppy-btn { transform: scale(.56); }
+
+:root[data-mascots="off"] .poppy { display: none !important; }

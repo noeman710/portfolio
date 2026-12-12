@@ -444,9 +444,10 @@
     root.classList.toggle('bubble-below', pos.y < 150);
   }
 
+  const mascotsOff = () => document.documentElement.dataset.mascots === 'off';
   function canSpeak(o = {}) {
     const pr = o.priority ?? 1;
-    if (!started || away) return false;
+    if (!started || away || mascotsOff()) return false;
     if (speaking && pr <= curPriority) return false;
     if (!o.force && Date.now() - lastSpoke < 3500 && pr < 3) return false;
     return true;
@@ -585,7 +586,7 @@
   }
 
   setInterval(() => {
-    if (!started || away || sleeping || speaking || busy || !grounded) return;
+    if (!started || away || sleeping || speaking || busy || !grounded || mascotsOff()) return;
     const idleFor = Date.now() - lastActivity;
     if (idleFor < 9000 || Date.now() - lastTip < 32000 || tipsGiven >= 8) return;
     for (const t of TIPS) {
@@ -817,7 +818,7 @@
     for (;;) {
       await wait(900 + Math.random() * 2100);
       if (!started || away || sleeping || busy || hovering || !grounded) continue;
-      if (document.hidden) continue;
+      if (document.hidden || mascotsOff()) continue;
       if (caseOpen() && !inCase) { caseMode(); continue; }
       if (reduced) continue;
       if (Date.now() - lastActivity > 50000) continue;
@@ -838,7 +839,7 @@
   /* ---------- curious about windows: she goes to a window you opened or moved and watches your cursor ---------- */
   let lastCurious = 0;
   async function curious(w, why) {
-    if (!started || away || sleeping || busy || hovering || reduced || phone() || !w) return;
+    if (!started || away || sleeping || busy || hovering || reduced || phone() || !w || mascotsOff()) return;
     if (w.id === 'win-case-viewer' && why === 'open') return;       // case studies get the big reaction instead
     if (Date.now() - lastCurious < 12000) return;
     lastCurious = Date.now(); busy = true;
@@ -880,7 +881,7 @@
   };
   let lastTour = 0;
   async function openTour(w, id) {
-    if (!started || away || sleeping || hovering || reduced || phone() || !w) return;
+    if (!started || away || sleeping || hovering || reduced || phone() || !w || mascotsOff()) return;
     if (Date.now() - lastTour < 8000) return;
     lastTour = Date.now();
     walkTarget = null; walkRes && walkRes(false);          // drop whatever she was wandering to
@@ -975,6 +976,41 @@
   if (cw()) { const t = cw().querySelector('.case-title'); if (t) new MutationObserver(() => caseOpen() && caseWatch()).observe(t, { childList: true, characterData: true, subtree: true }); }
   const aw = $('#win-about');
   if (aw) new MutationObserver(() => aboutWatch(aw.classList.contains('is-visible'))).observe(aw, { attributes: true, attributeFilter: ['class'] });
+
+  /* ---------- selecting text: she comes over to read along ---------- */
+  let lastSel = 0;
+  function selectionRect() {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || sel.toString().trim().length < 3 || !sel.rangeCount) return null;
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    if (!r.width || r.bottom < 40 || r.top > vh - 40) return null;
+    return r;
+  }
+  let selT = 0;
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(selT);
+    selT = setTimeout(async () => {
+      const r = selectionRect();
+      if (!r || !started || away || sleeping || busy || hovering || reduced || mascotsOff() || Date.now() - lastSel < 20000) return;
+      lastSel = Date.now(); busy = true;
+      try {
+        surfaces = collect(); surfT = performance.now();
+        await routeToElement({ getBoundingClientRect: () => r });
+        const stillSel = () => !!selectionRect();
+        quip(rand(['Ooh, what are we reading? 👀', 'Wait, let me read that too!', 'Fancy words! 🧐']), 2600, 'surprised');
+        const end = Date.now() + 5000;
+        while (Date.now() < end && stillSel() && !away) {
+          lookOverride = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${Math.random() < 0.5 ? -9 : 9}deg)` }, { transform: 'rotate(0)' }], { duration: 900, easing: 'ease-in-out' });
+          await wait(900);
+        }
+      } finally { lookOverride = null; busy = false; }
+    }, 500);
+  });
+  window.addEventListener('mascots:set', (e) => {
+    if (e.detail) { wake(); setTimeout(() => say(["I'm back! 👋"], { priority: 3, force: true, emotion: 'happy', sound: 'poppyHi' }), 500); }
+    else { clearTimeout(selT); root.classList.remove('is-talking'); }
+  });
 
   /* ---------- pointer ---------- */
   window.addEventListener('pointermove', (e) => {
