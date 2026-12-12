@@ -120,7 +120,23 @@
       list.push({ el, kind, left: r.left, right: r.right, top: effTop(kind, r.top) });
     };
     document.querySelectorAll('.os-window.is-visible').forEach((w) => add(w, 'window', 120));
-    ['.dock', '.ios-dock'].forEach((s) => { const e = $(s); if (e) add(e, 'dock', 120); });
+    ['.dock', '.ios-dock'].forEach((s) => {
+      const e = $(s); if (!e) return;
+      add(e, 'dock', 120);
+      if (visible(e)) { const r = e.getBoundingClientRect(); if (r.width > 140) list.push({ el: e, kind: 'dockin', left: r.left + 14, right: r.right - 14, top: r.bottom - 10 }); }
+    });
+    // headings and titles inside open windows: she sometimes stands on the text itself
+    document.querySelectorAll('.os-window.is-visible').forEach((w) => {
+      const wr = w.getBoundingClientRect();
+      w.querySelectorAll('h1, h2, .case-title').forEach((t) => {
+        if (!visible(t)) return;
+        const r = t.getBoundingClientRect();
+        if (r.width < 70 || r.top < 30 + SIZE() || r.bottom > Math.min(vh - 120, wr.bottom) || r.left < wr.left || r.right > wr.right) return;
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        if (!top || top.closest('.os-window') !== w) return;
+        list.push({ el: t, kind: 'text', left: r.left, right: r.right, top: r.top + 2 });
+      });
+    });
     document.querySelectorAll('.widget').forEach((w) => add(w, 'widget', 120));
     document.querySelectorAll('.desktop-icon, .ios-shell [data-open]').forEach((e) => add(e, 'icon', 40));
     list.push({ el: null, kind: 'floor', left: -50, right: vw + 50, top: vh - 6 });
@@ -129,12 +145,14 @@
   function rectOf(s) {
     if (!s) return null;
     if (!s.el) return { left: -50, right: vw + 50, top: vh - 6 };
+    if (s.kind === 'dockin') { if (!s.el.isConnected) return null; const d = s.el.getBoundingClientRect(); return d.width ? { left: d.left + 14, right: d.right - 14, top: d.bottom - 10 } : null; }
+    if (s.kind === 'text') { if (!s.el.isConnected) return null; const t = s.el.getBoundingClientRect(); return t.width ? { left: t.left, right: t.right, top: t.top + 2 } : null; }
     if (!s.el.isConnected || (s.kind === 'window' && !s.el.classList.contains('is-visible'))) return null;
     const r = s.el.getBoundingClientRect();
     if (r.width === 0) return null;
     return { left: r.left, right: r.right, top: effTop(s.kind, r.top) };
   }
-  const sameSurf = (a, b) => !!a && !!b && a.el === b.el;
+  const sameSurf = (a, b) => !!a && !!b && a.el === b.el && a.kind === b.kind;
 
   function land(p) {
     grounded = true; stand = { el: p.el, kind: p.kind }; lastStand = stand;
@@ -143,11 +161,71 @@
     vx = 0; vy = 0;
     if (!reduced) body.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.16,.82)', offset: 0.3 }, { transform: 'scale(.96,1.06)', offset: 0.65 }, { transform: 'scale(1,1)' }], { duration: 330, easing: 'ease-out' });
     snd(p.kind === 'window' ? 'poppyBoing' : 'poppyLand');
-    if (landRes) { const f = landRes; landRes = null; f(); }
+    if (landRes) { const f = landRes; landRes = null; f(stand); }
+  }
+
+  /* flying: when she falls she spreads her little wings and glides to the top window */
+  let flying = false, flyS = null, flyCool = 0, flapT = 0;
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const wingHost = $('.poppy-lean', root);
+  wingHost.insertAdjacentHTML('afterbegin', '<i class="poppy-wing l"></i><i class="poppy-wing r"></i>');
+
+  function topSurface() {
+    const ws = surfaces.filter((q) => q.kind === 'window');
+    if (!ws.length) return surfaces.find((q) => q.kind === 'dock') || surfaces[surfaces.length - 1];
+    const z = (q) => (q.el.classList.contains('is-focused') ? 1e6 : 0) + (parseInt(getComputedStyle(q.el).zIndex, 10) || 0);
+    return ws.sort((a, b) => z(b) - z(a))[0];
+  }
+  function fly(q, x) {
+    return new Promise((res) => {
+      const S = SIZE();
+      const fx = clamp(x, q.left + S * 0.35, q.right - S * 0.35) - q.left;
+      const st = { el: q.el, kind: q.kind };
+      const r = rectOf(st); if (!r) return res(false);
+      const tx = r.left + fx - S / 2, ty = r.top - S + FEET;
+      const dist = Math.hypot(tx - pos.x, ty - pos.y);
+      flyS = { st, fx, t: 0, x0: pos.x, y0: pos.y, dur: clamp(dist / 380, 0.9, 2), res, arc: Math.min(110, dist * 0.22) };
+      flying = true; grounded = false; stand = null; vx = 0; vy = 0; walkTarget = null; flapT = 0;
+      feel('happy', 2200); snd('poppyJump'); setTimeout(() => snd('poppyHappy'), 150);
+    });
+  }
+  function flyStep(dt) {
+    const S = SIZE(), f = flyS;
+    const r = rectOf(f.st);
+    if (!r) { flying = false; flyS = null; vy = 0; f && f.res(false); return; }
+    f.t = Math.min(1, f.t + dt / f.dur);
+    const e = ease(f.t);
+    const tx = r.left + f.fx - S / 2, ty = r.top - S + FEET;
+    const nx = f.x0 + (tx - f.x0) * e;
+    const ny = f.y0 + (ty - f.y0) * e - Math.sin(Math.PI * e) * f.arc + Math.sin(f.t * 14) * 4 * (1 - f.t);
+    vx = (nx - pos.x) / Math.max(dt, 0.001);
+    pos.x = nx; pos.y = Math.max(ny, 34);
+    flapT += dt; if (flapT > 0.2) { flapT = 0; snd('poppyBlip', 1.6); }
+    if (f.t >= 1) {
+      flying = false; flyS = null;
+      land({ el: f.st.el, kind: f.st.kind });
+      f.res(true);
+    }
+  }
+  function autoFly() {
+    flyCool = Date.now();
+    const q = topSurface(); if (!q) return;
+    const S = SIZE();
+    fly(q, q.left + S + Math.random() * Math.max(10, q.right - q.left - S * 2));
+  }
+
+  function poseUpdate() {
+    root.classList.toggle('flying', flying);
+    root.classList.toggle('mini', grounded && !!stand && stand.kind === 'dockin');
+    root.classList.toggle('walking', grounded && Math.abs(vx) > 8);
+    const air = !grounded && !flying;
+    const sy = air ? 1 + Math.min(0.18, Math.abs(vy) / 3600) : 1;
+    lean.style.transform = reduced ? '' : `rotate(${clamp(vx * (flying ? 0.012 : 0.02), -9, 9).toFixed(1)}deg) scale(${(1 / sy).toFixed(3)}, ${sy.toFixed(3)})`;
   }
 
   function step(dt) {
     const S = SIZE();
+    if (flying) { flyStep(dt); poseUpdate(); return; }
     if (grounded) {
       const r = rectOf(stand);
       if (!r) { grounded = false; vy = 0; stand = null; }
@@ -167,6 +245,7 @@
     if (!grounded) {
       const prev = feetY();
       vy += G * dt; pos.x += vx * dt; pos.y += vy * dt;
+      if (!landRes && !reduced && started && !away && vy > 380 && Date.now() - flyCool > 1500) { autoFly(); return poseUpdate(); }
       if (pos.x < 0) { pos.x = 0; vx = Math.abs(vx); }
       if (pos.x > vw - S) { pos.x = vw - S; vx = -Math.abs(vx); }
       if (vy > 0) {
@@ -182,11 +261,7 @@
         else if (pos.y > vh + 60) { const fl = surfaces.find((p) => p.kind === 'floor'); if (fl) land(fl); }
       }
     }
-    // pose
-    const air = !grounded;
-    root.classList.toggle('walking', grounded && Math.abs(vx) > 8);
-    const sy = air ? 1 + Math.min(0.18, Math.abs(vy) / 3600) : 1;
-    lean.style.transform = reduced ? '' : `rotate(${clamp(vx * 0.02, -9, 9).toFixed(1)}deg) scale(${(1 / sy).toFixed(3)}, ${sy.toFixed(3)})`;
+    poseUpdate();
   }
 
   let lastT = 0;
@@ -239,7 +314,7 @@
     return new Promise((res) => {
       grounded = false; stand = null; vx = j.vx; vy = j.vy;
       snd('poppyJump');
-      landRes = () => res(true);
+      landRes = (st) => res(sameSurf(st, p));
       setTimeout(() => { if (landRes) { landRes = null; res(false); } }, j.T * 1000 + 1800);
     });
   }
@@ -287,20 +362,21 @@
       const here = rectOf(stand); if (!here) return false;
       const lx = clamp(next === to ? finalX : (next.left + next.right) / 2, here.left + S * 0.35, here.right - S * 0.35);
       await walkTo(lx, 120);
-      if (!(await jumpTo(next, next === to ? finalX : lx))) return false;
+      const lc = next === to ? finalX : lx;
+      const down = next.top > feetY() + 40 && lc > here.left && lc < here.right;
+      if (down) await fly(next, lc);
+      else if (!(await jumpTo(next, lc))) return false;
       await wait(120);
     }
     await walkTo(finalX, 110);
     return true;
   }
 
-  async function poof(p, x) {                   // no way to hop there: pop out and back in
-    root.style.transition = 'opacity .25s'; root.classList.add('is-away');
-    await wait(320);
+  async function poof(p, x) {                   // no way to hop there: she flies (or just appears with reduced motion)
+    if (!reduced) { await fly(p, x); return; }
     pos.x = clamp(x - SIZE() / 2, 8, vw - SIZE() - 8); pos.y = p.top - SIZE() + FEET;
     grounded = true; stand = { el: p.el, kind: p.kind }; lastStand = stand; offX = pos.x - p.left; vx = 0; vy = 0; walkTarget = null;
-    render(); root.classList.remove('is-away'); snd('poppySurprised');
-    await wait(300);
+    render();
   }
 
   // she goes to the thing she wants to point out: onto the nearest surface to it
@@ -699,12 +775,15 @@
   }
   async function hopSomewhere() {
     const here = stand;
-    const opts = surfaces.filter((p) => !sameSurf(p, here) && p.kind !== 'floor' || (p.kind === 'floor' && stand && stand.kind !== 'floor' && Math.random() < 0.3));
-    if (!opts.length) return;
-    const to = rand(opts);
-    const S = SIZE();
+    const w = { window: 4, text: 3, dockin: 3, dock: 2, widget: 1, icon: 1, floor: 1 };
+    const pool = [];
+    surfaces.forEach((q) => { if (sameSurf(q, here)) return; for (let i = 0; i < (w[q.kind] || 1); i++) pool.push(q); });
+    if (!pool.length) return;
+    const to = rand(pool), S = SIZE();
     const fx = clamp(to.left + S * 0.4 + Math.random() * Math.max(1, to.right - to.left - S * 0.8), to.left + S * 0.35, to.right - S * 0.35);
-    await routeTo(to, fx);
+    if (!reduced && Math.random() < 0.22) await fly(to, fx);
+    else if (!(await routeTo(to, fx))) await poof(to, fx);
+    if (to.kind === 'dockin' && stand && stand.kind === 'dockin') { quip(rand(['Living in the dock now. 🏠', 'Tiny me, tiny icons.', 'Look, I am an app! 📱']), 2400, 'happy'); }
   }
 
   async function caseMode() {
@@ -884,5 +963,15 @@
     else setTimeout(waitStart, 500);
   })();
 
-  window.Poppy = { say, feel };
+  window.Poppy = { say, feel, visit: async (kind) => {
+    while (busy) await wait(200);
+    busy = true;
+    try {
+      surfaces = collect(); surfT = performance.now();
+      const q = surfaces.find((x) => x.kind === kind); if (!q) return false;
+      const fx = (q.left + q.right) / 2;
+      if (!(await routeTo(q, fx))) await poof(q, fx);
+      return true;
+    } finally { busy = false; }
+  } };
 })();
