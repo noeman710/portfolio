@@ -1116,7 +1116,7 @@
       size: () => SIZE(), caseOpen: () => caseOpen(), caseWin: () => caseWin(),
       poppy: () => ({ x: midX(), stand, grounded, away, started, sleeping }),
       cursor: () => cursor,
-      hold: holdAt, release: releaseHold,
+      hold: holdAt, release: releaseHold, busy: () => busy || dragging || !!hold, setBusy: (b) => { busy = b; },
     },
     say, feel, visit: async (kind) => {
     while (busy) await wait(200);

@@ -342,6 +342,95 @@
   });
   window.addEventListener('mascots:set', (e) => { if (!e.detail) friends.forEach((f) => { f.el.classList.remove('is-talking'); }); });
 
+  /* ---------- the crazy one: everybody agrees to pick up the dock, fly around with it, then put it back ---------- */
+  let dockBusy = false;
+  async function dockFly() {
+    const w = W(); if (!w || dockBusy || convoOn || gathering || reduced) return false;
+    const P = w.poppy();
+    if (!P.started || P.away || P.sleeping || document.documentElement.dataset.mascots === 'off') return false;
+    dockBusy = true;                                           // claim it while we wait for Poppy to finish what she is doing
+    for (let i = 0; w.busy() && i < 100; i++) await wait(200);
+    if (w.busy()) { dockBusy = false; return false; }
+    const dock = document.querySelector('.dock') || document.querySelector('.ios-dock');
+    if (!dock) { dockBusy = false; return false; }
+    const crew = friends.filter((f) => f.ready && !f.drag);
+    if (crew.length < 2) { dockBusy = false; return false; }
+    const a = rand(crew), b = rand(crew.filter((c) => c !== a));
+    dockBusy = true; convoOn = true; w.setBusy(true);
+    crew.forEach((f) => { f.talking = true; f.hover = false; if (f.tween) { f.tween.res(false); f.tween = null; } f.stand = null; f.walkTo = null; });
+    const says = (f, t, ms) => { happy(f, 1500); snd('poppyBlip', f.def.pitch * 1.4); bubble(f, t, ms || talkMs(t)); return wait((ms || talkMs(t)) + 200); };
+    try {
+      // 1. the plan
+      await says(a, 'Psst... want to do something crazy?');
+      await says(b, 'Always! What is it?');
+      await says(a, "Let's fly with the dock! 🚀");
+      await Promise.resolve(window.Poppy.say(['Okay okay, but gently! Grab it together.'], { priority: 3, force: true, emotion: 'happy', sound: 'poppyHi' }));
+      await wait(700);
+      crew.forEach((f) => bubble(f, rand(['Yay!', 'Me too!', 'I am in! 🙌']), 1600));
+      await wait(1000);
+
+      // 2. everybody floats over and takes hold of the dock
+      const n = crew.length + 1, t0 = performance.now();
+      const S = () => crew[0].size;
+      let phase = 'grab', pt = performance.now(), lifted = false;
+      const base = dock.getBoundingClientRect();
+      const dockW = base.width, A = Math.max(0, Math.min(innerWidth * 0.3, (innerWidth - dockW) / 2 - 12));
+      const rise = Math.min(innerHeight * 0.48, 380);
+      let lastDx = 0;
+      dock.style.zIndex = 5480;
+      const setDock = (dx, dy, rot) => { dock.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`; dock.style.rotate = `${rot.toFixed(2)}deg`; };
+      const place = () => {
+        const r = dock.getBoundingClientRect(), s = S();
+        const gap = Math.min(s * 0.95, (r.width - s * 0.6) / Math.max(1, n - 1));
+        const all = [...crew, 'poppy'];
+        all.forEach((who, i) => {
+          const x = r.left + r.width / 2 + (i - (n - 1) / 2) * gap, y = r.top - s * 0.42 - (i % 2) * 8;
+          if (who === 'poppy') w.hold(x, y + s * 0.0, x, r.top);
+          else { who.float = { x: x - who.size / 2, y: y - who.size / 2 }; who.lookAt = { x, y: r.top + 60 }; }
+        });
+      };
+      const quips = ['Wheee! 🚀', 'Higher!', 'Do not drop it!', 'Left! No, right!', 'Fastest dock ever!', 'I can see my house! 🏠', 'Hold on tight!'];
+      let nextQuip = 0;
+      const total = 12;
+      const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+      const backOut = (t) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+      await new Promise((resolve) => {
+        const tick = () => {
+          const t = (performance.now() - t0) / 1000;
+          if (t > total || document.documentElement.dataset.mascots === 'off') return resolve();
+          let dx = 0, dy = 0;
+          if (t < 1.4) { dx = 0; dy = 0; }                                         // gathering round the dock
+          else if (t < 2.8) { if (!lifted) { lifted = true; snd('poppyJump'); crew.forEach((f) => bubble(f, '3, 2, 1... LIFT! 🏋️', 1500)); } const k = ease((t - 1.4) / 1.4); dy = -rise * k; }
+          else if (t < 9.8) { const u = t - 2.8, fade = Math.min(1, u / 1.2); dx = A * Math.sin(u * 0.85) * fade; dy = -rise + 50 * Math.sin(u * 1.7) * fade; }
+          else { const k = backOut(Math.min(1, (t - 9.8) / 2.2)); const u = 7; dx = A * Math.sin(u * 0.85) * (1 - ease(Math.min(1, (t - 9.8) / 1.2))); dy = (-rise + 50 * Math.sin(u * 1.7)) * (1 - k); if (t > 9.8 && !tick.back) { tick.back = true; crew.forEach((f) => bubble(f, 'Home time! 🏠', 1500)); } }
+          const rot = Math.max(-9, Math.min(9, (dx - lastDx) * 1.6 + (t > 2.8 && t < 9.8 ? Math.sin(t * 2.2) * 2 : 0))); lastDx = dx;
+          setDock(dx, dy, rot);
+          place();
+          if (t > 3 && t < 9.5 && t > nextQuip) { nextQuip = t + 2.2; const f = rand(crew); bubble(f, rand(quips), 1700); snd('poppyBlip', f.def.pitch * 1.5); }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+      setDock(0, 0, 0);
+    } catch (e) {} finally {
+      dock.style.translate = ''; dock.style.rotate = ''; dock.style.zIndex = '';
+      crew.forEach((f) => { f.float = null; f.lookAt = null; });
+      try { w.release(); } catch (e) {}
+      await wait(1500);
+      try {
+        crew.forEach((f) => bubble(f, rand(['Back safe and sound! 😅', 'Best. Trip. Ever.', 'Nobody tell the dock.']), 2400));
+        happy(a, 2000); snd('poppyHappy');
+      } catch (e) {}
+      crew.forEach((f) => { f.talking = false; });
+      w.setBusy(false); convoOn = false; dockBusy = false;
+    }
+    return true;
+  }
+  window.Friends = { dockFly };
+  (function dockLoop() {
+    setTimeout(async () => { try { if (Math.random() < 0.85) await dockFly(); } catch (e) {} dockLoop(); }, 240000 + Math.random() * 240000);
+  })();
+
   /* ---------- talking: little thoughts now and then, and chats with each other and with Poppy ---------- */
   let convoOn = false;
   const ready = () => friends.filter((f) => f.ready && f.stand && !f.tween && !f.drag && !f.hover && !f.talking);
