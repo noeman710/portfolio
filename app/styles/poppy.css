@@ -81,18 +81,9 @@
   .poppy-body, .poppy-steam i, .poppy-z i, .poppy-glow, .poppy[data-emotion="angry"] .poppy-body, .poppy[data-emotion="love"] .p-hearts { animation: none !important; }
 }
 
-/* wings: only visible while she flies */
+/* flying: no wings, she just floats */
 .poppy-lean { position: relative; }
-.poppy-wing { position: absolute; top: 34%; width: 34%; height: 26%; border-radius: 80% 20% 80% 20%; background: linear-gradient(135deg, #fff, #BFD8FF); opacity: 0; pointer-events: none; transition: opacity .2s; transform-origin: 90% 70%; }
-.poppy-wing.l { left: -22%; }
-.poppy-wing.r { right: -22%; transform: scaleX(-1); transform-origin: 10% 70%; }
-.poppy.flying .poppy-wing { opacity: .95; }
-.poppy.flying .poppy-wing.l { animation: wingL .16s ease-in-out infinite alternate; }
-.poppy.flying .poppy-wing.r { animation: wingR .16s ease-in-out infinite alternate; }
-@keyframes wingL { from { transform: rotate(-35deg); } to { transform: rotate(25deg); } }
-@keyframes wingR { from { transform: scaleX(-1) rotate(-35deg); } to { transform: scaleX(-1) rotate(25deg); } }
 .poppy.flying .poppy-body { animation: none; }
 /* sitting in the dock: app-icon sized */
 .poppy-btn { transition: transform .25s cubic-bezier(.3,1.6,.5,1); transform-origin: center bottom; }
 .poppy.mini .poppy-btn { transform: scale(.56); }
-@media (prefers-reduced-motion: reduce) { .poppy-wing { animation: none !important; } }

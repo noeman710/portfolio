@@ -164,11 +164,9 @@
     if (landRes) { const f = landRes; landRes = null; f(stand); }
   }
 
-  /* flying: when she falls she spreads her little wings and glides to the top window */
+  /* flying: when she falls she floats and glides to the top window */
   let flying = false, flyS = null, flyCool = 0, flapT = 0;
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-  const wingHost = $('.poppy-lean', root);
-  wingHost.insertAdjacentHTML('afterbegin', '<i class="poppy-wing l"></i><i class="poppy-wing r"></i>');
 
   function topSurface() {
     const ws = surfaces.filter((q) => q.kind === 'window');
