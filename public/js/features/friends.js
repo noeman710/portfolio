@@ -14,7 +14,7 @@
   const W = () => window.Poppy && window.Poppy.world;
 
   const FAMILY = [
-    { id: 'boo', name: 'Boo', c1: '#FFFFFF', c2: '#BFCDEE', pitch: 0.8, scale: 1, eyeY: 42, ink: '#1B2340', sink: 4, feet: true,
+    { id: 'boo', name: 'Boo', c1: '#FFFFFF', c2: '#BFCDEE', pitch: 0.8, scale: 1, eyeY: 42, ink: '#1B2340', sink: -16, fly: true,
       d: 'M16 92 L16 46 C16 22 31 6 50 6 C69 6 84 22 84 46 L84 92 L73 81 L62 92 L50 81 L38 92 L27 81Z' },
     { id: 'mochi', name: 'Mochi', c1: '#B6F5CF', c2: '#46C98A', pitch: 0.9, scale: 0.78, eyeY: 46,
       d: 'M50 8 C78 6 96 30 92 56 C88 82 68 94 46 92 C22 90 6 74 9 50 C12 26 28 10 50 8Z' },
@@ -61,7 +61,7 @@
     const g = `pfg-${def.id}`;
     el.innerHTML = `<span class="pf-bub"></span><button class="pf-btn" data-silent aria-label="${def.name}, one of Poppy's friends"><span class="pf-body">
       <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${g}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="${def.c1}"/><stop offset="1" stop-color="${def.c2}"/></radialGradient></defs>
-      <path d="${def.d}" fill="url(#${g})"/>${def.feet ? `<ellipse cx="36" cy="92" rx="10" ry="5" fill="${def.c2}"/><ellipse cx="64" cy="92" rx="10" ry="5" fill="${def.c2}"/>` : ''}
+      <path d="${def.d}" fill="url(#${g})"/>
       <g class="pf-face" style="transform:translate(calc(var(--lx,0)*3px),calc(var(--ly,0)*2px))">
         <rect class="pf-eye" x="33" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
         <rect class="pf-eye" x="58" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
@@ -108,7 +108,7 @@
     f.el.classList.add('is-happy'); clearTimeout(f.ht); f.ht = setTimeout(() => f.el.classList.remove('is-happy'), ms);
   }
   function squash(f, k = 1) {
-    if (reduced) return;
+    if (reduced || f.def.fly) return;
     f.body.animate([{ transform: 'scale(1,1)' }, { transform: `scale(${1 + 0.18 * k},${1 - 0.2 * k})`, offset: 0.3 }, { transform: `scale(${1 - 0.05 * k},${1 + 0.07 * k})`, offset: 0.65 }, { transform: 'scale(1,1)' }], { duration: 320, easing: 'ease-out' });
   }
   function poke(f) {
@@ -166,8 +166,8 @@
       f.tween = { st, fx, t: 0, x0: f.x, y0: f.y, res, dur: 0, arc: 0 };
       const tx = r0.left + fx - half, ty = r0.top - f.size + FEET + (f.def.sink || 0);
       const dist = Math.hypot(tx - f.x, ty - f.y);
-      f.tween.dur = clamp(dist / 700, 0.5, 1.1);
-      f.tween.arc = opts.arc != null ? opts.arc : clamp(60 + dist * 0.15, 60, 150);
+      f.tween.dur = clamp(dist / 700, 0.5, 1.1) * (f.def.fly ? 1.5 : 1);
+      f.tween.arc = opts.arc != null ? opts.arc : clamp(60 + dist * 0.15, 60, 150) * (f.def.fly ? 0.45 : 1);
       f.stand = null; snd('poppyBlip', f.def.pitch * 1.1);
     });
   }
@@ -187,7 +187,7 @@
     f.y = t.y0 + (ty - t.y0) * e - Math.sin(Math.PI * t.t) * t.arc;
     if (t.t >= 1) {
       f.stand = t.st; f.offX = tx - r.left; f.x = tx; f.y = ty; f.tween = null;
-      squash(f); snd('poppyLand');
+      squash(f); if (!f.def.fly) snd('poppyLand');
       t.res(true);
     }
   }
