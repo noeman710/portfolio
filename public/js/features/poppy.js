@@ -543,6 +543,7 @@
       const now = w.classList.contains('is-visible');
       if (now && !was) {
         seen.add('win:' + id); seen.add(id); lastActivity = Date.now(); wakeUp(true);
+        if (id !== 'case-viewer') setTimeout(() => curious(w, 'open'), 600);
         const l = WIN_LINES[id];
         if (l) react('win:' + id, l[0], { emotion: l[1], sound: 'poppyHi', every: 45000 });
         if (document.querySelectorAll('.os-window.is-visible').length >= 4) react('many', ['Wow. Someone loves multitasking. 😅'], { emotion: 'surprised', sound: 'poppySurprised', every: 90000 });
@@ -756,6 +757,92 @@
       walkTarget = null; busy = false;
     }
   })();
+
+  /* ---------- curious about windows: she goes to a window you opened or moved and watches your cursor ---------- */
+  let lastCurious = 0;
+  async function curious(w, why) {
+    if (!started || away || sleeping || busy || hovering || reduced || phone() || !w) return;
+    if (w.id === 'win-case-viewer' && why === 'open') return;       // case studies get the big reaction instead
+    if (Date.now() - lastCurious < 12000) return;
+    lastCurious = Date.now(); busy = true;
+    try {
+      await wait(450);
+      surfaces = collect(); surfT = performance.now();
+      const top = surfaces.find((p) => p.el === w);
+      if (!top) return;
+      const S = SIZE();
+      const rect = w.getBoundingClientRect();
+      const fx = clamp(cursor.has ? cursor.x : (rect.left + rect.right) / 2, top.left + S * 0.4, top.right - S * 0.4);
+      if (!sameSurf(stand, top)) { if (!(await routeTo(top, fx))) await poof(top, fx); }
+      feel('surprised', 700); snd('poppyBlip', 1.3);
+      quip(rand(why === 'move' ? ['Ooh, you moved it! 👀', 'Wait, where are we going?', 'Whee, a new spot!'] : ['Ooh, what is this? 👀', 'Hmm... interesting.']), 2400);
+      const end = Date.now() + 7000;
+      while (Date.now() < end && !away && !hovering && started && grounded) {
+        if (cursor.has) { lookOverride = { x: cursor.x, y: cursor.y }; }
+        const tilt = Math.random() < 0.5 ? -10 : 10;
+        body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${tilt}deg)` }, { transform: 'rotate(0)' }], { duration: 900, easing: 'ease-in-out' });
+        if (cursor.has) {
+          const r = rectOf(stand);
+          if (r && Math.random() < 0.7) await walkTo(clamp(cursor.x, r.left + S * 0.4, r.right - S * 0.4), 55, 1500);
+        }
+        await wait(700);
+      }
+      lookOverride = null;
+    } finally { lookOverride = null; walkTarget = null; busy = false; }
+  }
+
+  // moving a window by its title bar
+  let dragStart = null;
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest && e.target.closest('.window-titlebar');
+    dragStart = t ? { x: e.clientX, y: e.clientY, w: t.closest('.os-window') } : null;
+  }, true);
+  document.addEventListener('pointerup', (e) => {
+    if (!dragStart) return;
+    const d = Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y), w = dragStart.w;
+    dragStart = null;
+    if (d > 30) { lastActivity = Date.now(); setTimeout(() => curious(w, 'move'), 200); }
+  }, true);
+
+  /* ---------- extra commentary while you read ---------- */
+  const CASE_LINES = {
+    ruvaty: ['Ruvaty! Social media scheduling, but make it pretty. 📅', 'Dashboards that do not make your eyes hurt.'],
+    roux: ['ROUX. Mmm, this one has taste. 😋', 'Look at the details.'],
+    sura: ['Sura! Love the mood of this one. 🌿'],
+    'centre orl tanger': ["A real clinic, right here in Tangier. 🏥", 'Good UX matters most when people are stressed.'],
+    luma: ['LUMA is so clean. ✨', 'Notice the spacing. Chef kiss.'],
+    styla: ['Styla! Fashion energy. 👗'],
+    aureum: ['Aureum feels expensive. 💎', 'Gold on dark, always works.'],
+    aetherix: ['Aetherix! Very futuristic. 🚀'],
+    esivo: ['Esivo! Scroll down, there is more. 👇'],
+  };
+  const CASE_MORE = ['Still reading? You have good taste. 🥹', 'Pro tip: the process is the best part.', 'Noemane would love to hear what you think. 💌'];
+  let caseSeenTitle = '', caseTimers = [];
+  function caseWatch() {
+    caseTimers.forEach(clearTimeout); caseTimers = [];
+    const w = caseWin(); if (!w || !caseOpen()) return;
+    const title = (w.querySelector('.case-title') || {}).textContent || '';
+    if (!title || title === caseSeenTitle && Date.now() - caseWatch.t < 20000) return;
+    caseSeenTitle = title; caseWatch.t = Date.now();
+    const key = title.trim().toLowerCase();
+    caseTimers.push(setTimeout(() => { if (caseOpen() && !away && !sleeping) say(CASE_LINES[key] || [`${title}... nice one. 👀`], { priority: 3, emotion: 'happy', sound: 'poppyHi', force: false }); }, 6500));
+    caseTimers.push(setTimeout(() => { if (caseOpen() && !away && !sleeping) say([rand(CASE_MORE)], { priority: 2, emotion: 'love', sound: 'poppyLove' }); }, 26000));
+  }
+  let aboutTimers = [];
+  function aboutWatch(open) {
+    aboutTimers.forEach(clearTimeout); aboutTimers = [];
+    if (!open) return;
+    const w = $('#win-about');
+    const ok = () => w && w.classList.contains('is-visible') && !away && !sleeping;
+    aboutTimers.push(setTimeout(() => ok() && say(['Reading about Noemane? 📖', 'Born creative, lives in Tangier.'], { priority: 3, emotion: 'happy', sound: 'poppyHi' }), 6000));
+    aboutTimers.push(setTimeout(() => ok() && say(["Fun fact: he's a UX/UI designer with a thing for details.", 'Two years freelancing already!'], { priority: 2, emotion: 'love', sound: 'poppyHappy' }), 22000));
+    aboutTimers.push(setTimeout(() => ok() && say(['Like what you see? 💙', 'Mail him. He replies, I promise.'], { priority: 2, emotion: 'happy', sound: 'poppyHi' }), 45000));
+  }
+  const cw = () => caseWin();
+  if (cw()) new MutationObserver(() => { caseOpen() ? caseWatch() : (caseTimers.forEach(clearTimeout), caseSeenTitle = ''); }).observe(cw(), { attributes: true, attributeFilter: ['class'] });
+  if (cw()) { const t = cw().querySelector('.case-title'); if (t) new MutationObserver(() => caseOpen() && caseWatch()).observe(t, { childList: true, characterData: true, subtree: true }); }
+  const aw = $('#win-about');
+  if (aw) new MutationObserver(() => aboutWatch(aw.classList.contains('is-visible'))).observe(aw, { attributes: true, attributeFilter: ['class'] });
 
   /* ---------- pointer ---------- */
   window.addEventListener('pointermove', (e) => {
