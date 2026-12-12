@@ -65,10 +65,7 @@
   /* ---------- state ---------- */
   let vw = innerWidth, vh = innerHeight;
   const pos = { x: 0, y: 0 };
-  let target = { x: 0, y: 0 };
   const cursor = { x: vw / 2, y: vh / 2, has: false, lastMove: 0 };
-  let mode = 'follow';        // follow | goto
-  let gotoUntil = 0;
   let lookOverride = null;    // {x,y} while she stares at something she is pointing out
   let raf = 0;
   let sleeping = false;
@@ -82,16 +79,13 @@
   let feelT = 0;
   let clicks = 0, calmT = 0;
   let tipsGiven = 0, lastTip = 0;
+  let lastQuip = 0;
+  let hovering = false;
+  let busy = false;           // the director is in the middle of something
   const seen = new Set();
   const cool = {};
+  const body = $('.poppy-body', root);
 
-  const home = () => (phone()
-    ? { x: vw - SIZE() - 12, y: vh - SIZE() - 168 }
-    : { x: Math.round(vw * 0.66), y: vh - SIZE() - 128 });
-  const clampPos = (p) => ({
-    x: clamp(p.x, 8, vw - SIZE() - 8),
-    y: clamp(p.y, 36, vh - SIZE() - (phone() ? 150 : 100)),
-  });
   const center = () => ({ x: pos.x + SIZE() / 2, y: pos.y + SIZE() / 2 });
 
   function render() {
@@ -99,61 +93,235 @@
     placeBubble();
   }
 
-  /* ---------- movement ---------- */
-  function wake() { if (!raf) raf = requestAnimationFrame(tick); }
+  /* ---------- world: she walks and bounces on the dock, open windows, widgets and icons ---------- */
+  const G = 2000;
+  const FEET = 3;                 // the body is a circle: sink the feet a hair into the surface
+  let surfaces = [];
+  let surfT = 0;
+  let grounded = false;
+  let stand = null;               // { el, kind } of the surface she is on (el null = the floor)
+  let lastStand = null;
+  let offX = 0;                   // her x relative to the surface, so she rides moving windows
+  let vx = 0, vy = 0;
+  let walkTarget = null, walkSpeed = 0, walkRes = null, landRes = null;
 
-  function tick() {
-    raf = 0;
-    const now = Date.now();
-    if (mode === 'goto' && now > gotoUntil) mode = 'follow';
+  const feetY = () => pos.y + SIZE() - FEET;
+  const midX = () => pos.x + SIZE() / 2;
 
-    let t = target;
-    if (mode === 'follow') {
-      const c = center();
-      if (!phone() && !sleeping && !away && cursor.has && now - cursor.lastMove < 4000) {
-        const dx = c.x - cursor.x, dy = c.y - cursor.y, d = Math.hypot(dx, dy) || 1;
-        // she trails the cursor at a distance: when you are far she drifts after you, when you come close she stays put so you can poke her
-        if (d > 300) t = clampPos({ x: cursor.x + (dx / d) * 190 - SIZE() / 2, y: cursor.y + (dy / d) * 190 - SIZE() / 2 });
-        else t = { x: pos.x, y: pos.y };
-      } else if (sleeping || away) t = { x: pos.x, y: pos.y };
-      else t = { x: pos.x, y: pos.y };
-    }
-    target = t;
+  // a window parked near the menu bar has no room above it: she stands a little inside it instead
+  const effTop = (kind, top) => (kind === 'window' ? Math.max(top, 30 + SIZE() - FEET) : top);
 
-    const k = reduced ? 1 : mode === 'goto' ? 0.07 : 0.035;
-    const ox = pos.x, oy = pos.y;
-    pos.x += (t.x - pos.x) * k;
-    pos.y += (t.y - pos.y) * k;
-    const vx = pos.x - ox;
-    lean.style.transform = reduced ? '' : `rotate(${clamp(vx * 2.2, -14, 14).toFixed(1)}deg)`;
-    render();
-    updateLook();
-    if (Math.abs(t.x - pos.x) > 0.4 || Math.abs(t.y - pos.y) > 0.4) wake();
-    else lean.style.transform = '';
+  function collect() {
+    const list = [];
+    const add = (el, kind, minW) => {
+      if (!visible(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < minW || r.top < 36 || r.top > vh - 24) return;
+      list.push({ el, kind, left: r.left, right: r.right, top: effTop(kind, r.top) });
+    };
+    document.querySelectorAll('.os-window.is-visible').forEach((w) => add(w, 'window', 120));
+    ['.dock', '.ios-dock'].forEach((s) => { const e = $(s); if (e) add(e, 'dock', 120); });
+    document.querySelectorAll('.widget').forEach((w) => add(w, 'widget', 120));
+    document.querySelectorAll('.desktop-icon, .ios-shell [data-open]').forEach((e) => add(e, 'icon', 40));
+    list.push({ el: null, kind: 'floor', left: -50, right: vw + 50, top: vh - 6 });
+    return list;
+  }
+  function rectOf(s) {
+    if (!s) return null;
+    if (!s.el) return { left: -50, right: vw + 50, top: vh - 6 };
+    if (!s.el.isConnected || (s.kind === 'window' && !s.el.classList.contains('is-visible'))) return null;
+    const r = s.el.getBoundingClientRect();
+    if (r.width === 0) return null;
+    return { left: r.left, right: r.right, top: effTop(s.kind, r.top) };
+  }
+  const sameSurf = (a, b) => !!a && !!b && a.el === b.el;
+
+  function land(p) {
+    grounded = true; stand = { el: p.el, kind: p.kind }; lastStand = stand;
+    const r = rectOf(stand);
+    offX = pos.x - r.left; pos.y = r.top - SIZE() + FEET;
+    vx = 0; vy = 0;
+    if (!reduced) body.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.16,.82)', offset: 0.3 }, { transform: 'scale(.96,1.06)', offset: 0.65 }, { transform: 'scale(1,1)' }], { duration: 330, easing: 'ease-out' });
+    snd(p.kind === 'window' ? 'poppyBoing' : 'poppyLand');
+    if (landRes) { const f = landRes; landRes = null; f(); }
   }
 
-  function goTo(rect) {
-    const s = SIZE();
-    let p;
-    if (rect.top < 60) p = { x: rect.left + rect.width / 2 - s / 2, y: rect.bottom + 14 };           // menu bar items: sit below
-    else if (rect.left + rect.width / 2 > vw / 2) p = { x: rect.left - s - 16, y: rect.top + rect.height / 2 - s / 2 };
-    else p = { x: rect.right + 16, y: rect.top + rect.height / 2 - s / 2 };
-    target = clampPos(p);
-    mode = 'goto';
-    gotoUntil = Date.now() + 10000;
-    wake();
+  function step(dt) {
+    const S = SIZE();
+    if (grounded) {
+      const r = rectOf(stand);
+      if (!r) { grounded = false; vy = 0; stand = null; }
+      else {
+        pos.x = r.left + offX;                                   // ride the surface if it moves
+        if (walkTarget != null && !hovering && !sleeping) {
+          const d = walkTarget - (pos.x + S / 2);
+          const sx = Math.sign(d) * Math.min(Math.abs(d), walkSpeed * dt);
+          pos.x += sx; offX += sx; vx = sx / dt;
+          if (Math.abs(d) < 2) { walkTarget = null; vx = 0; if (walkRes) { const f = walkRes; walkRes = null; f(true); } }
+        } else vx = 0;
+        const c = pos.x + S / 2;
+        if (c < r.left - 12 || c > r.right + 12) { grounded = false; vy = 0; stand = null; }   // walked off an edge
+        else pos.y = r.top - S + FEET;
+      }
+    }
+    if (!grounded) {
+      const prev = feetY();
+      vy += G * dt; pos.x += vx * dt; pos.y += vy * dt;
+      if (pos.x < 0) { pos.x = 0; vx = Math.abs(vx); }
+      if (pos.x > vw - S) { pos.x = vw - S; vx = -Math.abs(vx); }
+      if (vy > 0) {
+        const f = feetY(), c = pos.x + S / 2;
+        let best = null;
+        const cands = surfaces.slice();
+        const ls = rectOf(lastStand); if (ls) cands.push({ el: lastStand.el, kind: lastStand.kind, ...ls });
+        for (const p of cands) {
+          if (c < p.left + 4 || c > p.right - 4) continue;
+          if (p.top >= prev - 3 && p.top <= f + 3 && (!best || p.top < best.top)) best = p;
+        }
+        if (best) land(best);
+        else if (pos.y > vh + 60) { const fl = surfaces.find((p) => p.kind === 'floor'); if (fl) land(fl); }
+      }
+    }
+    // pose
+    const air = !grounded;
+    root.classList.toggle('walking', grounded && Math.abs(vx) > 8);
+    const sy = air ? 1 + Math.min(0.18, Math.abs(vy) / 3600) : 1;
+    lean.style.transform = reduced ? '' : `rotate(${clamp(vx * 0.02, -9, 9).toFixed(1)}deg) scale(${(1 / sy).toFixed(3)}, ${sy.toFixed(3)})`;
+  }
+
+  let lastT = 0;
+  function loop(t) {
+    raf = 0;
+    if (document.hidden) return;
+    const dt = Math.min(0.033, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    if (!started || away) { setTimeout(wake, 300); return; }
+    if (t - surfT > 120) { surfaces = collect(); surfT = t; }
+    step(dt);
+    render();
+    updateLook();
+    if (sleeping && grounded && vx === 0) setTimeout(wake, 100);
+    else raf = requestAnimationFrame(loop);
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(loop); }
+
+  function spawn(x) {
+    pos.x = clamp(x, 8, vw - SIZE() - 8); pos.y = -SIZE() - 30;
+    grounded = false; stand = null; vx = 0; vy = 0; walkTarget = null;
+    render(); wake();
+  }
+
+  /* ---------- moving around ---------- */
+  function walkTo(c, speed = 80, timeout = 7000) {
+    const S = SIZE(), r = rectOf(stand);
+    if (r) c = clamp(c, r.left + S * 0.35, r.right - S * 0.35);
     return new Promise((res) => {
-      const t0 = Date.now();
-      const iv = setInterval(() => {
-        if (Math.hypot(target.x - pos.x, target.y - pos.y) < 8 || Date.now() - t0 > 2600) { clearInterval(iv); res(); }
-      }, 80);
+      walkTarget = c; walkSpeed = speed; walkRes = res;
+      setTimeout(() => { if (walkRes === res) { walkTarget = null; walkRes = null; res(false); } }, timeout);
     });
+  }
+
+  function planFrom(x0, y0, p, landC) {
+    const S = SIZE();
+    const x1 = clamp(landC, p.left + S * 0.3, p.right - S * 0.3), y1 = p.top;
+    const apex = Math.min(y0, y1) - 60, rise = y0 - apex;
+    if (rise > 330) return null;
+    const v0 = -Math.sqrt(2 * G * rise);
+    const T = -v0 / G + Math.sqrt(2 * Math.max(0, y1 - apex) / G);
+    const vxx = (x1 - x0) / T;
+    if (Math.abs(vxx) > 560) return null;
+    return { vx: vxx, vy: v0, T, x1 };
+  }
+
+  function jumpTo(p, landC) {
+    const j = planFrom(midX(), feetY(), p, landC);
+    if (!j) return Promise.resolve(false);
+    return new Promise((res) => {
+      grounded = false; stand = null; vx = j.vx; vy = j.vy;
+      snd('poppyJump');
+      landRes = () => res(true);
+      setTimeout(() => { if (landRes) { landRes = null; res(false); } }, j.T * 1000 + 1800);
+    });
+  }
+
+  function bounceUp(power = 520) {
+    return new Promise((res) => {
+      if (!grounded) return res(false);
+      grounded = false; lastStand = stand; stand = null; vx = 0; vy = -power;
+      landRes = () => res(true);
+      setTimeout(() => { if (landRes) { landRes = null; res(false); } }, 2500);
+    });
+  }
+
+  // breadth-first search over the surfaces she can hop between
+  function route(from, to) {
+    const S = SIZE();
+    const nodes = surfaces;
+    const idx = (s) => nodes.findIndex((n) => sameSurf(n, s));
+    const a = idx(from), b = idx(to);
+    if (a < 0 || b < 0) return null;
+    const prev = new Map([[a, null]]);
+    const q = [a];
+    while (q.length) {
+      const i = q.shift();
+      if (i === b) break;
+      const n = nodes[i];
+      nodes.forEach((m, j) => {
+        if (prev.has(j)) return;
+        const lx = clamp((m.left + m.right) / 2, n.left + S * 0.35, n.right - S * 0.35);
+        if (planFrom(lx, n.top, m, lx)) { prev.set(j, i); q.push(j); }
+      });
+    }
+    if (!prev.has(b)) return null;
+    const path = [];
+    for (let k = b; k !== null; k = prev.get(k)) path.unshift(nodes[k]);
+    return path.slice(1);
+  }
+
+  async function routeTo(to, finalX) {
+    const S = SIZE();
+    if (sameSurf(stand, to)) { await walkTo(finalX, 110); return true; }
+    const path = route(stand, to);
+    if (!path) return false;
+    for (const next of path) {
+      const here = rectOf(stand); if (!here) return false;
+      const lx = clamp(next === to ? finalX : (next.left + next.right) / 2, here.left + S * 0.35, here.right - S * 0.35);
+      await walkTo(lx, 120);
+      if (!(await jumpTo(next, next === to ? finalX : lx))) return false;
+      await wait(120);
+    }
+    await walkTo(finalX, 110);
+    return true;
+  }
+
+  async function poof(p, x) {                   // no way to hop there: pop out and back in
+    root.style.transition = 'opacity .25s'; root.classList.add('is-away');
+    await wait(320);
+    pos.x = clamp(x - SIZE() / 2, 8, vw - SIZE() - 8); pos.y = p.top - SIZE() + FEET;
+    grounded = true; stand = { el: p.el, kind: p.kind }; lastStand = stand; offX = pos.x - p.left; vx = 0; vy = 0; walkTarget = null;
+    render(); root.classList.remove('is-away'); snd('poppySurprised');
+    await wait(300);
+  }
+
+  // she goes to the thing she wants to point out: onto the nearest surface to it
+  async function routeToElement(el) {
+    const r = el.getBoundingClientRect(), S = SIZE();
+    const ex0 = r.left + r.width / 2, ey0 = r.top + r.height / 2;
+    let best = null, bd = 1e9;
+    for (const p of surfaces) {
+      const ex = clamp(ex0, p.left, p.right);
+      const d = Math.hypot(ex - ex0, p.top - ey0) + (p.kind === 'floor' ? 160 : 0);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (!best) return;
+    const fx = clamp(ex0, best.left + S * 0.35, best.right - S * 0.35);
+    if (reduced || !(await routeTo(best, fx))) await poof(best, fx);
   }
 
   /* ---------- eyes ---------- */
   function updateLook() {
     const c = center();
-    const src = lookOverride || (cursor.has ? cursor : null);
+    const src = lookOverride || (grounded && Math.abs(vx) > 8 ? { x: c.x + Math.sign(vx) * 400, y: c.y } : (cursor.has ? cursor : null));
     if (!src || reduced) { lookG.style.transform = 'translate(0,0)'; return; }
     const dx = src.x - c.x, dy = src.y - c.y, d = Math.hypot(dx, dy) || 1;
     const m = Math.min(1, d / 260) * 20;
@@ -290,7 +458,7 @@
     away = true; root.classList.add('is-away'); clicks = 0;
     await wait(14000);
     away = false; speaking = false;
-    const h = clampPos(home()); pos.x = h.x; pos.y = h.y; target = { ...h }; render();
+    spawn(Math.random() * (vw - 200) + 100);
     root.classList.remove('is-away'); feel('happy', 2500); snd('poppyHappy');
     say(['...Fine, I am back.', 'But no more poking. Deal?'], { priority: 6, force: true });
   }
@@ -332,18 +500,18 @@
     seen.add('tip:' + tip.id); tipsGiven++; lastTip = Date.now();
     if (el && !phone()) {
       lookOverride = null;
-      await goTo(el.getBoundingClientRect());
+      busy = true; await routeToElement(el); busy = false;
       const r = el.getBoundingClientRect();
       lookOverride = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     }
     if (el) { el.classList.add('poppy-glow'); setTimeout(() => el.classList.remove('poppy-glow'), 4200); }
     hop();
     await say(tip.lines, { priority: 2, emotion: 'happy', sound: 'poppyHi', force: true });
-    setTimeout(() => { lookOverride = null; if (mode === 'goto') mode = 'follow'; wake(); }, 1800);
+    setTimeout(() => { lookOverride = null; wake(); }, 1800);
   }
 
   setInterval(() => {
-    if (!started || away || sleeping || speaking) return;
+    if (!started || away || sleeping || speaking || busy || !grounded) return;
     const idleFor = Date.now() - lastActivity;
     if (idleFor < 9000 || Date.now() - lastTip < 32000 || tipsGiven >= 8) return;
     for (const t of TIPS) {
@@ -365,7 +533,7 @@
     mail: [['Ooh, mail! 📬', "Say hi. He's friendly, promise."], 'happy'],
     photos: [['Pretty pics, right? 📸', 'Click one to zoom in.'], 'happy'],
     maps: [['Tangier! 🌍', 'Where the magic (and the coffee) happens.'], 'happy'],
-    'case-viewer': [['A case study 🤓', 'The good stuff is in the details.'], 'happy'],
+    
   };
 
   document.querySelectorAll('.os-window').forEach((w) => {
@@ -457,6 +625,138 @@
     }
   });
 
+  btn.addEventListener('pointerenter', () => { hovering = true; });
+  btn.addEventListener('pointerleave', () => { hovering = false; });
+
+  /* ---------- director: she does her own thing ---------- */
+  const caseWin = () => $('#win-case-viewer');
+  const caseOpen = () => { const w = caseWin(); return !!w && w.classList.contains('is-visible'); };
+  let inCase = false;
+
+  function quip(text, ms = 1900, emotion) {
+    if (speaking || Date.now() - lastQuip < 9000) return;
+    lastQuip = Date.now();
+    bubble.textContent = text; root.classList.add('is-talking'); placeBubble();
+    if (emotion) feel(emotion, ms);
+    clearTimeout(quip.t);
+    quip.t = setTimeout(() => { if (!speaking) root.classList.remove('is-talking'); }, ms);
+  }
+
+  async function flip() {
+    if (reduced) return;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${360 * dir}deg)` }], { duration: 620, easing: 'ease-in-out' });
+    await bounceUp(560);
+  }
+  async function dance() {
+    feel('happy', 3200); snd('poppyHappy');
+    for (let i = 0; i < 6 && !hovering && !away; i++) {
+      body.animate([{ transform: 'rotate(0) translateY(0)' }, { transform: `rotate(${i % 2 ? 12 : -12}deg) translateY(-9px)`, offset: 0.5 }, { transform: 'rotate(0) translateY(0)' }], { duration: 300, easing: 'ease-in-out' });
+      snd('poppyBlip', 0.9 + (i % 3) * 0.18);
+      await wait(300);
+    }
+  }
+  async function sneeze() {
+    quip('…ah… ah…', 1100); feel('surprised', 900);
+    await wait(1000);
+    snd('poppySurprised'); quip('ACHOO! 🤧', 1400); shake(); hop();
+  }
+  async function yawn() { feel('sleepy', 2200); snd('poppySleepy'); quip('*yaaawn* 🥱', 2000); await wait(2200); }
+  async function knock() {
+    quip('Knock knock! 🚪', 1800);
+    for (let i = 0; i < 3 && grounded; i++) { await bounceUp(300); await wait(120); }
+  }
+  async function zoomies() {
+    const r = rectOf(stand); if (!r) return;
+    quip('ZOOMIES! 💨', 1500, 'happy');
+    await walkTo(r.right - SIZE() * 0.5, 420, 3000);
+    await walkTo(r.left + SIZE() * 0.5, 420, 3000);
+    await walkTo((r.left + r.right) / 2, 300, 3000);
+  }
+  async function peek() {
+    const r = rectOf(stand); if (!r || stand.kind === 'floor') return;
+    const edge = Math.random() < 0.5 ? r.left + SIZE() * 0.1 : r.right - SIZE() * 0.1;
+    await walkTo(edge, 70, 5000);
+    quip('Whoa, high up! 😳', 2000, 'surprised'); snd('poppySurprised');
+    await wait(1800);
+    walkTarget = null;
+    // walk back inwards so she doesn't tumble off
+    await walkTo((r.left + r.right) / 2, 80, 5000);
+  }
+  async function wave() { feel('happy', 2000); snd('poppyHi'); quip('Hi! 👋', 1800); hop(); await wait(1200); }
+  async function lookAround() {
+    for (const p of [-1, 1, -1]) { lookOverride = { x: midX() + p * 400, y: pos.y + 20 }; await wait(650); }
+    lookOverride = null;
+  }
+
+  const FUNNY = [flip, dance, sneeze, yawn, knock, zoomies, peek, wave];
+
+  async function wander() {
+    const r = rectOf(stand); if (!r) return;
+    const S = SIZE();
+    await walkTo(r.left + S * 0.4 + Math.random() * (r.right - r.left - S * 0.8), 70 + Math.random() * 50);
+  }
+  async function hopSomewhere() {
+    const here = stand;
+    const opts = surfaces.filter((p) => !sameSurf(p, here) && p.kind !== 'floor' || (p.kind === 'floor' && stand && stand.kind !== 'floor' && Math.random() < 0.3));
+    if (!opts.length) return;
+    const to = rand(opts);
+    const S = SIZE();
+    const fx = clamp(to.left + S * 0.4 + Math.random() * Math.max(1, to.right - to.left - S * 0.8), to.left + S * 0.35, to.right - S * 0.35);
+    await routeTo(to, fx);
+  }
+
+  async function caseMode() {
+    inCase = true; busy = true;
+    feel('love', 2600); snd('poppyLove');
+    await wait(500);
+    await say(rand([['A case study! 🤩', 'This is the good stuff!'], ["Ooh, now we're talking! 🤩"], ['Yes! Read it all. 🥹']]), { priority: 3, emotion: 'love', force: true });
+    await flip();
+    const w = caseWin();
+    while (caseOpen() && !away && started) {
+      const rect = w && w.getBoundingClientRect();
+      const top = rect && surfaces.find((p) => p.el === w);
+      if (!top) { await wait(700); continue; }
+      if (!sameSurf(stand, top)) {
+        const fx = clamp(rect.left + rect.width * (0.25 + Math.random() * 0.5), top.left + 30, top.right - 30);
+        if (!(await routeTo(top, fx))) await poof(top, fx);
+      }
+      if (hovering || speaking) { await wait(500); continue; }
+      feel('happy', 1800);
+      const roll = Math.random();
+      if (roll < 0.5) { for (let i = 0; i < 2 && caseOpen(); i++) { snd('poppyHappy'); await bounceUp(380); await wait(150); } }
+      else if (roll < 0.7) await dance();
+      else if (roll < 0.82) await flip();
+      else if (roll < 0.94) await wander();
+      else quip(rand(['Nice work! 👏', 'I love this one. 💙', 'So pretty... 😍', 'Keep scrolling! 👀']), 2200, 'love');
+      await wait(500 + Math.random() * 900);
+    }
+    inCase = false; busy = false;
+    if (!away) { feel('happy', 1800); quip('Aww, that was fun. 💙', 2200); }
+  }
+
+  (async function director() {
+    for (;;) {
+      await wait(900 + Math.random() * 2100);
+      if (!started || away || sleeping || busy || hovering || !grounded) continue;
+      if (document.hidden) continue;
+      if (caseOpen() && !inCase) { caseMode(); continue; }
+      if (reduced) continue;
+      if (Date.now() - lastActivity > 50000) continue;
+      busy = true;
+      try {
+        const r = Math.random();
+        if (speaking) { if (r < 0.5) await wander(); }
+        else if (r < 0.28) await wander();
+        else if (r < 0.43) await lookAround();
+        else if (r < 0.70) await rand(FUNNY)();
+        else if (r < 0.95) await hopSomewhere();
+        else if (cursor.has) { lookOverride = { x: cursor.x, y: cursor.y }; await wait(1500); lookOverride = null; }
+      } catch (e) {}
+      walkTarget = null; busy = false;
+    }
+  })();
+
   /* ---------- pointer ---------- */
   window.addEventListener('pointermove', (e) => {
     cursor.x = e.clientX; cursor.y = e.clientY; cursor.has = true; cursor.lastMove = Date.now();
@@ -466,7 +766,7 @@
   }, { passive: true });
   window.addEventListener('resize', () => {
     vw = innerWidth; vh = innerHeight;
-    const c = clampPos(pos); pos.x = c.x; pos.y = c.y; target = { ...c }; render();
+    pos.x = clamp(pos.x, 0, vw - SIZE()); offX = stand && rectOf(stand) ? pos.x - rectOf(stand).left : offX; surfT = 0; render();
   });
 
   /* ---------- start (after the boot screen and the welcome card) ---------- */
@@ -477,10 +777,8 @@
   }
   function start() {
     started = true;
-    const h = clampPos(home());
-    pos.x = h.x; pos.y = h.y; target = { ...h }; render();
+    spawn(vw * 0.62);
     root.classList.remove('is-away');
-    hop();
     let visits = 1;
     try { visits = (parseInt(localStorage.getItem('poppy_visits'), 10) || 0) + 1; localStorage.setItem('poppy_visits', String(visits)); } catch (e) {}
     const hr = new Date().getHours();
