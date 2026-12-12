@@ -1,6 +1,6 @@
 /* Poppy's friends: a small family of cute, organic shapes that live on the desktop with her.
    Each has its own fixed colour (they ignore the colour wheel), walks and hops between windows, the dock and icons,
-   gathers around Poppy, gets excited about case studies and squishes when you poke it. Purely visual, nothing is sent anywhere. */
+   gathers around Poppy, chats with her and with each other, says little things now and then, has a home you can change by dragging it, gets excited about case studies and squishes when you poke it. Purely visual, nothing is sent anywhere. */
 
 (function () {
   if (document.querySelector('.nf-page') || document.querySelector('.pf-friend')) return;
@@ -24,6 +24,26 @@
       d: 'M26 82 C8 82 4 58 24 54 C22 34 46 26 56 40 C68 28 92 40 84 60 C98 64 94 84 76 82Z' },
   ];
   const BUBBLES = ['💙', '!', '♪', '✨', '☺'];
+  const HOME_PREF = { mochi: ['widget', 'dock'], pip: ['dock', 'icon'], dew: ['icon', 'widget'], nimbus: ['window', 'widget', 'dock'] };
+  // two sentences each, in their own voice
+  const QUIPS = {
+    mochi: ['I could nap on this widget forever. It is so warm up here.', 'Do you think clouds taste like marshmallow? I vote yes.', 'Snack break soon? I always say yes to snack breaks.', 'Slow scrolling is the best scrolling. Take your time.', 'I love my squishy shape. It is great for naps.'],
+    pip: ['Faster! Higher! Come on, jump with me.', 'I am a triangle with big plans. Watch me take over the dock.', 'Ooh, click something! I dare you.', 'I have so much energy today. Somebody give me a window to bounce on.', 'Pointy shapes get things done. Just saying.'],
+    dew: ['Look at that spacing. Somebody really cared about the details.', 'Good design is quiet. Like a raindrop, really.', 'I like it when things line up. It makes me feel calm.', 'Noticing the small things is my favourite hobby. Try it with me.', 'Take a breath. The best ideas show up when you slow down.'],
+    nimbus: ['I am basically a cloud with opinions. Mostly good ones.', 'Today feels like a good day for daydreaming. Join me?', 'Fun fact: I float, sort of. Nobody checks.', 'Everything looks nicer from up here. Even the dock.', 'I tell terrible jokes. Want to hear one? Too late.'],
+  };
+  const CONVOS = [
+    { lines: [[0, '{b}, did you see that? The human just clicked something!'], [1, 'I did! I pretended not to look.'], [0, 'Very smooth. Ten out of ten.']] },
+    { lines: [[0, 'Race you to the next window?'], [1, 'Last one there is a boring rectangle.'], [0, 'You are on! Three, two, one...']], then: 'race' },
+    { lines: [[0, 'Do you think the human likes us?'], [1, 'They keep poking us, so definitely.'], [0, 'Aww. Poke accepted. 💙']] },
+    { lines: [[0, 'I found the comfiest spot. Look!'], [1, 'Can I sit here too?'], [0, 'Always. Scoot over a little.']] },
+    { lines: [[0, 'Pssst. The human is reading something.'], [1, 'Everybody act natural!'], [0, 'I am acting so natural right now.']] },
+    { lines: [[0, 'I am bored. Should we dance?'], [1, 'Only if everyone joins.'], [0, 'Three, two, go!']], then: 'dance' },
+    { lines: [[0, 'Which colour is best?'], [1, 'Mine, obviously. It never changes.'], [0, 'Same! The colour wheel cannot touch us. 😎']], noPoppy: true },
+    { poppy: true, lines: [[0, 'Poppy, your colour changed again!'], [1, 'The wheel did it. I am a mood ring now.'], [0, 'We stay the same. Boring but stable.']] },
+    { poppy: true, lines: [[0, 'Poppy, you flew again!'], [1, 'Floating is a skill, you know.'], [0, 'Teach me, please!']] },
+    { poppy: true, lines: [[1, '{a}, are you being good?'], [0, 'Always. Mostly. Okay, a little.'], [1, 'That is all I ask. 💙']] },
+  ];
   const FEET = 3;
 
   const layer = document.createElement('div');
@@ -48,20 +68,39 @@
     layer.appendChild(el);
     const f = {
       def, el, btn: el.querySelector('.pf-btn'), body: el.querySelector('.pf-body'), bub: el.querySelector('.pf-bub'),
-      x: 0, y: -200, stand: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
+      x: 0, y: -200, stand: null, home: null, talking: false, drag: false, lookAt: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
     };
     f.btn.addEventListener('pointerenter', () => { f.hover = true; });
     f.btn.addEventListener('pointerleave', () => { f.hover = false; });
-    f.btn.addEventListener('click', () => poke(f));
+    f.btn.addEventListener('click', () => { if (!f.suppress) poke(f); });
+    f.btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      f.pd = { x: e.clientX, y: e.clientY, moved: false };
+      try { f.btn.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    f.btn.addEventListener('pointermove', (e) => {
+      if (!f.pd) return;
+      if (!f.pd.moved && Math.hypot(e.clientX - f.pd.x, e.clientY - f.pd.y) > 6) { f.pd.moved = true; startDrag(f); }
+      if (f.drag) { f.tx = e.clientX - f.size / 2; f.ty = e.clientY - f.size * 0.4; }
+    });
+    const up = () => { const moved = f.pd && f.pd.moved; f.pd = null; if (moved) { f.suppress = true; setTimeout(() => { f.suppress = false; }, 80); endDrag(f); } };
+    f.btn.addEventListener('pointerup', up);
+    f.btn.addEventListener('pointercancel', up);
     friends.push(f);
     return f;
   }
-  const sizeOf = (f) => Math.round((phone() ? 40 : 52) * f.def.scale * 1.15);
+  const sizeOf = () => { const w = W(); return w ? w.size() : (phone() ? 58 : 76); };
 
+  let lastSpoke = 0;
   function bubble(f, t, ms = 1300) {
     f.bub.textContent = t; f.el.classList.add('is-talking');
+    f.el.classList.toggle('is-below', f.y < 90);
+    const bw = f.bub.offsetWidth, mid = f.x + f.size / 2;
+    f.el.style.setProperty('--bs', clamp(mid - bw / 2, 8, innerWidth - bw - 8) - (mid - bw / 2) + 'px');
     clearTimeout(f.bt); f.bt = setTimeout(() => f.el.classList.remove('is-talking'), ms);
+    lastSpoke = Date.now();
   }
+  const talkMs = (t) => 1800 + t.length * 45;
   function happy(f, ms = 1400) {
     f.el.classList.add('is-happy'); clearTimeout(f.ht); f.ht = setTimeout(() => f.el.classList.remove('is-happy'), ms);
   }
@@ -73,6 +112,28 @@
     happy(f, 1500); squash(f, 1.4); bubble(f, rand(BUBBLES), 1100);
     snd('poppyBlip', f.def.pitch * 1.5); setTimeout(() => snd('poppyBlip', f.def.pitch * 2), 70);
     if (!reduced && f.stand && !f.tween) hopInPlace(f);
+  }
+
+  /* ---------- dragging: pick one up and put it somewhere, that becomes its new home ---------- */
+  function startDrag(f) {
+    f.drag = true; f.tween = null; f.stand = null; f.walkTo = null; f.walkRes && f.walkRes(false); f.walkRes = null;
+    f.tx = f.x; f.ty = f.y;
+    f.el.classList.add('is-held'); f.el.style.zIndex = 5;
+    snd('poppyBlip', f.def.pitch * 1.6);
+    bubble(f, rand(['Whoa!', 'Wheee!', 'Ooh, up we go!']), 1400);
+  }
+  async function endDrag(f) {
+    f.drag = false; f.el.classList.remove('is-held'); f.el.style.zIndex = '';
+    const list = surfaceList(), cx = f.x + f.size / 2, feet = f.y + f.size;
+    let to = list.filter((q) => cx > q.left + 4 && cx < q.right - 4 && q.top >= feet - 24).sort((a, b) => a.top - b.top)[0];
+    if (!to) to = list.find((q) => q.kind === 'floor');
+    if (!to) return;
+    const ok = await hopTo(f, to, cx, { arc: 22 });
+    if (ok && f.stand) {
+      f.home = { el: f.stand.el, kind: f.stand.kind };
+      happy(f, 1800); snd('poppyHappy');
+      bubble(f, rand(['Home sweet home! 🏠', 'I love it here! 💙', 'New spot unlocked! ✨']), 2200);
+    }
   }
 
   /* ---------- movement ---------- */
@@ -92,7 +153,7 @@
   }
 
   // hop along an arc to a spot on a surface
-  function hopTo(f, surf, landC) {
+  function hopTo(f, surf, landC, opts = {}) {
     return new Promise((res) => {
       const st = { el: surf.el, kind: surf.kind };
       const r0 = rectOf(st); if (!r0) return res(false);
@@ -102,7 +163,7 @@
       const tx = r0.left + fx - half, ty = r0.top - f.size + FEET;
       const dist = Math.hypot(tx - f.x, ty - f.y);
       f.tween.dur = clamp(dist / 700, 0.5, 1.1);
-      f.tween.arc = clamp(60 + dist * 0.15, 60, 150);
+      f.tween.arc = opts.arc != null ? opts.arc : clamp(60 + dist * 0.15, 60, 150);
       f.stand = null; snd('poppyBlip', f.def.pitch * 1.1);
     });
   }
@@ -138,7 +199,11 @@
     const cur = w.cursor();
     for (const f of friends) {
       if (!f.ready) continue;
-      if (f.tween) stepTween(f, dt);
+      const sz = w.size(); if (sz !== f.size) { f.size = sz; f.el.style.setProperty('--sz', sz + 'px'); }
+      if (f.drag) {
+        const px = f.x; f.x += (f.tx - f.x) * 0.38; f.y += (f.ty - f.y) * 0.38;
+        f.el.style.setProperty('--tilt', clamp((f.x - px) * 1.4, -22, 22).toFixed(1) + 'deg');
+      } else if (f.tween) stepTween(f, dt);
       else if (f.stand) {
         const r = rectOf(f.stand);
         if (!r) { f.stand = null; fall(f); }
@@ -153,9 +218,10 @@
           if (c < r.left - 8 || c > r.right + 8) { f.stand = null; fall(f); }
         }
       }
-      f.el.classList.toggle('is-walking', !!f.stand && Math.abs(f.vx) > 8);
-      f.el.style.setProperty('--lx', clamp(((f.vx ? Math.sign(f.vx) * 400 : (cur.has ? cur.x - (f.x + f.size / 2) : 0))) / 300, -1, 1).toFixed(2));
-      f.el.style.setProperty('--ly', cur.has ? clamp((cur.y - f.y) / 300, -1, 1).toFixed(2) : 0);
+      f.el.classList.toggle('is-walking', !!f.stand && Math.abs(f.vx) > 8 && !f.drag);
+      const look = f.lookAt || (cur.has ? cur : null), mx = f.x + f.size / 2, my = f.y + f.size / 2;
+      f.el.style.setProperty('--lx', clamp((f.vx && !f.lookAt ? Math.sign(f.vx) * 400 : (look ? look.x - mx : 0)) / 300, -1, 1).toFixed(2));
+      f.el.style.setProperty('--ly', look ? clamp((look.y - my) / 300, -1, 1).toFixed(2) : 0);
       render(f);
     }
   }
@@ -179,12 +245,16 @@
     await wait(1500 + i * 900);
     for (;;) {
       await wait(1100 + Math.random() * 2600);
-      const w = W(); if (!w || f.tween || !f.stand || f.hover || document.hidden) continue;
+      const w = W(); if (!w || f.tween || !f.stand || f.hover || f.drag || f.talking || document.hidden) continue;
       const P = w.poppy(); if (!P.started || P.away) continue;
       if (reduced) continue;
       const list = surfaceList();
       const r = Math.random();
       try {
+        if (f.home && !w.same(f.stand, f.home) && Math.random() < 0.4) {          // drift back to their own spot
+          const hs = list.find((q) => w.same(q, f.home));
+          if (hs) { await hopTo(f, hs, hs.left + f.size + Math.random() * Math.max(1, hs.right - hs.left - f.size * 2)); continue; }
+        }
         if (w.caseOpen() && r < 0.55) {
           const cw = w.caseWin(), s = list.find((q) => q.el === cw);
           if (s) {
@@ -215,23 +285,89 @@
     }
   }
 
+  /* ---------- talking: little thoughts now and then, and chats with each other and with Poppy ---------- */
+  let convoOn = false;
+  const ready = () => friends.filter((f) => f.ready && f.stand && !f.tween && !f.drag && !f.hover && !f.talking);
+  async function quipLoop(f, i) {
+    await wait(14000 + i * 5500);
+    for (;;) {
+      await wait(26000 + Math.random() * 30000);
+      const w = W(); if (!w || convoOn || !f.stand || f.tween || f.drag || f.hover || f.talking || document.hidden) continue;
+      const P = w.poppy(); if (!P.started || P.away || Date.now() - lastSpoke < 7000) continue;
+      const t = rand(QUIPS[f.def.id]);
+      happy(f, 1500); snd('poppyBlip', f.def.pitch * 1.4);
+      bubble(f, t, talkMs(t) + 800);
+    }
+  }
+  const poppySay = (text) => { try { return window.Poppy.say([text], { priority: 3, force: true, emotion: 'happy', sound: 'poppyHi' }); } catch (e) {} };
+  async function convo() {
+    const w = W(); if (!w || convoOn || reduced) return;
+    const P = w.poppy(); if (!P.started || P.away || P.sleeping) return;
+    const cand = ready(); if (!cand.length) return;
+    let script = rand(CONVOS);
+    if (script.poppy && !(P.grounded && P.stand)) script = CONVOS.find((c) => !c.poppy);
+    if (!script.poppy && cand.length < 2) { script = CONVOS.find((c) => c.poppy && P.grounded && P.stand); if (!script) return; }
+    const a = rand(cand);
+    const b = script.poppy ? 'poppy' : rand(cand.filter((c) => c !== a));
+    convoOn = true; a.talking = true; if (b !== 'poppy') b.talking = true;
+    const actors = script.lines.some((l) => l[0] === 1) && b === 'poppy' && script.lines[0][0] === 1 ? [b, a] : [a, b];
+    const nameOf = (x) => (x === 'poppy' ? 'Poppy' : x.def.name);
+    try {
+      // walk up to each other
+      const list = surfaceList();
+      const bx = b === 'poppy' ? P.x : b.x + b.size / 2;
+      const bs = b === 'poppy' ? list.find((q) => w.same(q, P.stand)) : list.find((q) => w.same(q, b.stand));
+      if (!bs) return;
+      const side = Math.random() < 0.5 ? -1 : 1, gap = a.size * 0.95;
+      if (!w.same(a.stand, bs)) await hopTo(a, bs, bx + side * gap); else await walk(a, bx + side * gap, 80, 4000);
+      if (!a.stand) return;
+      a.lookAt = { x: bx, y: b === 'poppy' ? a.y : b.y + b.size / 2 };
+      if (b !== 'poppy') b.lookAt = { x: a.x + a.size / 2, y: a.y + a.size / 2 };
+      await wait(500);
+      for (const [who, raw] of script.lines) {
+        const sp = actors[who], text = raw.replace('{a}', nameOf(a)).replace('{b}', nameOf(b));
+        if (sp === 'poppy') await poppySay(text);
+        else { happy(sp, 1500); snd('poppyBlip', sp.def.pitch * 1.4); bubble(sp, text, talkMs(text)); }
+        await wait(talkMs(text) + 300);
+      }
+      if (script.then === 'dance') {
+        const crew = [a, b].filter((x) => x !== 'poppy');
+        for (let k = 0; k < 4; k++) { crew.forEach((c) => { c.body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${k % 2 ? 10 : -10}deg) translateY(-8px)` }, { transform: 'rotate(0)' }], { duration: 300, easing: 'ease-in-out' }); happy(c, 1000); }); snd('poppyBlip', 1 + k * 0.15); await wait(300); }
+      } else if (script.then === 'race') {
+        const others = surfaceList().filter((q) => !w.same(q, a.stand) && q.kind !== 'floor' && q.kind !== 'text');
+        if (others.length && b !== 'poppy') { const t = rand(others), x = t.left + 60 + Math.random() * Math.max(1, t.right - t.left - 120); await Promise.all([hopTo(a, t, x), hopTo(b, t, x + 70)]); happy(a, 1500); happy(b, 1500); }
+      }
+    } catch (e) {} finally {
+      a.lookAt = null; a.talking = false; if (b !== 'poppy') { b.lookAt = null; b.talking = false; }
+      convoOn = false;
+    }
+  }
+  function convoLoop() {
+    setTimeout(async () => { try { if (Math.random() < 0.8) await convo(); } catch (e) {} convoLoop(); }, 32000 + Math.random() * 28000);
+  }
+
   function start() {
     const w = W(); if (!w) return setTimeout(start, 600);
     const P = w.poppy(); if (!P.started) return setTimeout(start, 600);
     const crew = phone() ? FAMILY.slice(0, 2) : FAMILY;
     crew.forEach((def, i) => {
       const f = build(def);
-      f.size = sizeOf(f); f.el.style.setProperty('--sz', f.size + 'px');
+      f.size = sizeOf(); f.el.style.setProperty('--sz', f.size + 'px');
       setTimeout(() => {
         const list = surfaceList();
         f.x = Math.random() * (innerWidth - 120) + 40; f.y = -f.size - 20; f.ready = true;
-        const target = list.find((q) => q.kind === 'dock') || list[list.length - 1];
-        if (target) hopTo(f, target, f.x + f.size / 2);
-        director(f, i);
+        // each one gets its own spot to live in (the first free surface of the kind it likes)
+        const taken = friends.map((o) => o.home).filter(Boolean);
+        const free = (q) => !taken.some((h) => h.el === q.el && h.kind === q.kind);
+        let target = null;
+        for (const kind of HOME_PREF[def.id] || []) { const c = list.filter((q) => q.kind === kind && free(q)); if (c.length) { target = rand(c); break; } }
+        target = target || list.find((q) => q.kind === 'dock') || list[list.length - 1];
+        if (target) { f.home = { el: target.el, kind: target.kind }; hopTo(f, target, target.left + f.size + Math.random() * Math.max(1, target.right - target.left - f.size * 2)); }
+        director(f, i); quipLoop(f, i);
       }, 1200 + i * 700);
     });
-    requestAnimationFrame(loop);
-    window.addEventListener('resize', () => friends.forEach((f) => { f.size = sizeOf(f); f.el.style.setProperty('--sz', f.size + 'px'); }));
+    requestAnimationFrame(loop); convoLoop();
+    window.addEventListener('resize', () => friends.forEach((f) => { f.size = sizeOf(); f.el.style.setProperty('--sz', f.size + 'px'); }));
   }
   start();
 })();
