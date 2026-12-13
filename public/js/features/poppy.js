@@ -49,6 +49,7 @@
             <g class="p-brows-mad"><path d="M112 98 L164 120"/><path d="M242 98 L190 120"/></g>
             <g class="p-brows-sad"><path d="M112 124 L162 104"/><path d="M242 124 L192 104"/></g>
           </g>
+          <path class="p-mouth-smile" d="M150 232 Q177 256 204 232"/>
           <circle class="p-mouth-o" cx="177" cy="236" r="15"/>
           <path class="p-mouth-flat" d="M155 244 L199 244"/>
         </svg>

@@ -40,3 +40,19 @@
 @keyframes pfSnore { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.04, .96); } }
 .pf-friend.is-shy .pf-face ellipse { opacity: .8; }
 .pf-friend.is-shy .pf-body { transform: rotate(-6deg); }
+
+/* Zorp's flying saucer */
+.pf-ufo { --uw: 100px; --beam: 140px; position: absolute; left: 0; top: 0; width: var(--uw); height: calc(var(--uw) * .53); will-change: transform; }
+.pf-ufo-svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
+.ufo-light { fill: #8FFFD6; animation: ufoBlink 1.1s ease-in-out infinite; }
+@keyframes ufoBlink { 0%, 100% { fill: #8FFFD6; opacity: .55; } 50% { fill: #FFF38F; opacity: 1; } }
+.ufo-pilot { opacity: 0; transition: opacity .25s; }
+.pf-ufo.has-pilot .ufo-pilot { opacity: 1; }
+.pf-ufo.is-flash .ufo-light { animation-duration: .12s; }
+.pf-beam { position: absolute; left: 22%; right: 22%; top: 82%; height: var(--beam); clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(150,255,225,.6), rgba(150,255,225,.05)); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.pf-ufo.is-beam .pf-beam { opacity: 1; animation: beamFlicker .25s steps(2) infinite; }
+@keyframes beamFlicker { 50% { filter: brightness(1.35); } }
+.pf-ufo.is-talking .pf-bub { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.pf-friend.is-boarded .pf-body { transform: scale(0); opacity: 0; transition: transform .3s, opacity .3s; }
+.pf-friend.is-boarded .pf-btn, .pf-friend.is-boarded .pf-bub { pointer-events: none; display: none; }
+.pf-friend.is-abducted .pf-body { transform: scale(.2) rotate(180deg); opacity: .2; transition: transform 1.7s ease-in, opacity 1.7s; }

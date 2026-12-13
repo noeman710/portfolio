@@ -93,3 +93,9 @@
 .poppy.is-held .poppy-btn { cursor: grabbing; }
 .poppy-btn { touch-action: none; cursor: grab; }
 .poppy.is-held .poppy-body { animation: none; transform: scale(1.1); filter: drop-shadow(0 14px 18px rgba(0,0,0,.4)); }
+
+/* a smile like the rest of the family */
+.p-mouth-smile { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; }
+.poppy[data-emotion="annoyed"] .p-mouth-smile, .poppy[data-emotion="angry"] .p-mouth-smile, .poppy[data-emotion="surprised"] .p-mouth-smile, .poppy[data-emotion="sad"] .p-mouth-smile { display: none; }
+.poppy[data-emotion="happy"] .p-mouth-smile, .poppy[data-emotion="love"] .p-mouth-smile { stroke-width: 11; }
+.poppy[data-emotion="sleepy"] .p-mouth-smile { stroke-width: 7; opacity: .7; }

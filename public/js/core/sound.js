@@ -130,6 +130,8 @@ const Sound = (() => {
     poppyJump() { tone({ freq: 420, glideTo: 900, duration: 0.11, gain: 0.12 }); },
     poppyLand() { tone({ freq: 300, glideTo: 180, duration: 0.07, gain: 0.1 }); },
     poppyBoing() { tone({ freq: 360, glideTo: 220, duration: 0.14, gain: 0.13 }); setTimeout(() => tone({ freq: 520, glideTo: 380, duration: 0.1, gain: 0.08 }), 60); },
+    poppyUfo() { tone({ freq: 300, glideTo: 760, duration: 0.3, gain: 0.1 }); setTimeout(() => tone({ freq: 760, glideTo: 320, duration: 0.32, gain: 0.1 }), 280); },
+    poppyBeam() { [0, 90, 180, 270].forEach((d, i) => setTimeout(() => tone({ freq: 520 + i * 110, glideTo: 440 + i * 90, duration: 0.14, type: 'triangle', gain: 0.08 }), d)); },
     poppyHi() { tone({ freq: 880, glideTo: 1250, duration: 0.09, gain: 0.14 }); setTimeout(() => tone({ freq: 1100, glideTo: 1650, duration: 0.11, gain: 0.14 }), 100); },
     poppyHappy() { [740, 932, 1244].forEach((f, i) => setTimeout(() => tone({ freq: f, duration: 0.09, gain: 0.13 }), i * 75)); },
     poppyBoop() { tone({ freq: 560 + Math.random() * 120, glideTo: 880, duration: 0.08, type: 'sine', gain: 0.16 }); },

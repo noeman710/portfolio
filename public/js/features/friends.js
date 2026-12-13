@@ -24,11 +24,14 @@
       d: 'M50 6 C58 24 86 44 86 64 C86 82 70 94 50 94 C30 94 14 82 14 64 C14 44 42 24 50 6Z' },
     { id: 'nimbus', name: 'Nimbus', c1: '#FFF2A8', c2: '#F6C83B', pitch: 1.4, scale: 0.8, eyeY: 58,
       d: 'M26 82 C8 82 4 58 24 54 C22 34 46 26 56 40 C68 28 92 40 84 60 C98 64 94 84 76 82Z' },
+    { id: 'zorp', name: 'Zorp', alien: true, c1: '#EEFFB0', c2: '#8FD11E', pitch: 1.15, scale: 1, eyeY: 54, ink: '#0E1F10',
+      d: 'M50 6 C80 6 96 28 90 52 C86 72 66 94 50 94 C34 94 14 72 10 52 C4 28 20 6 50 6Z' },
   ];
   const BUBBLES = ['💙', '!', '♪', '✨', '☺', '👻'];
-  const HOME_PREF = { boo: ['window', 'widget', 'dock'], mochi: ['widget', 'dock'], pip: ['dock', 'icon'], dew: ['icon', 'widget'], nimbus: ['window', 'widget', 'dock'] };
+  const HOME_PREF = { zorp: ['window', 'widget', 'dock'], boo: ['window', 'widget', 'dock'], mochi: ['widget', 'dock'], pip: ['dock', 'icon'], dew: ['icon', 'widget'], nimbus: ['window', 'widget', 'dock'] };
   // two sentences each, in their own voice
   const QUIPS = {
+    zorp: ['Greetings, human. I come in peace, and also for snacks.', 'My ship is parked illegally. Please do not tell the dock.', 'On my planet everybody floats. Here you just click. Fascinating.', 'Take me to your leader. Oh, that is you? Hello!', 'Beep boop. That is alien for "nice portfolio".'],
     boo: ['Boo! ...Did I scare you? No? That is fine, I will keep practising.', 'I am not spooky, just shy and a little see-through.', 'Ghosts love dark mode. We feel very at home here.', 'I float, you scroll. We are basically the same.', 'Shh, the cursor is watching. Act natural.'],
     mochi: ['I could nap on this widget forever. It is so warm up here.', 'Do you think clouds taste like marshmallow? I vote yes.', 'Snack break soon? I always say yes to snack breaks.', 'Slow scrolling is the best scrolling. Take your time.', 'I love my squishy shape. It is great for naps.'],
     pip: ['Faster! Higher! Come on, jump with me.', 'I am a triangle with big plans. Watch me take over the dock.', 'Ooh, click something! I dare you.', 'I have so much energy today. Somebody give me a window to bounce on.', 'Pointy shapes get things done. Just saying.'],
@@ -61,17 +64,18 @@
     const g = `pfg-${def.id}`;
     el.innerHTML = `<span class="pf-bub"></span><button class="pf-btn" data-silent aria-label="${def.name}, one of Poppy's friends"><span class="pf-body">
       <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${g}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="${def.c1}"/><stop offset="1" stop-color="${def.c2}"/></radialGradient></defs>
+      ${def.alien ? `<path d="M36 12 Q30 -2 22 -6 M64 12 Q70 -2 78 -6" stroke="${def.c2}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="21" cy="-7" r="5" fill="#FF7BD5"/><circle cx="79" cy="-7" r="5" fill="#FF7BD5"/>` : ''}
       <path d="${def.d}" fill="url(#${g})"/>
       <g class="pf-face" style="transform:translate(calc(var(--lx,0)*3px),calc(var(--ly,0)*2px))">
-        <rect class="pf-eye" x="33" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
-        <rect class="pf-eye" x="58" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
-        <path class="pf-smile" d="M43 ${def.eyeY + 14} Q50 ${def.eyeY + 20} 57 ${def.eyeY + 14}" stroke="${def.ink || '#fff'}" stroke-width="3" fill="none" stroke-linecap="round"/>
+        ${def.alien ? `<g transform="rotate(-16 33 ${def.eyeY})"><ellipse class="pf-eye" cx="33" cy="${def.eyeY}" rx="11" ry="15" fill="#0E1F10"/></g><g transform="rotate(16 67 ${def.eyeY})"><ellipse class="pf-eye" cx="67" cy="${def.eyeY}" rx="11" ry="15" fill="#0E1F10"/></g><circle cx="30" cy="${def.eyeY - 6}" r="3" fill="#fff"/><circle cx="64" cy="${def.eyeY - 6}" r="3" fill="#fff"/>` : `<rect class="pf-eye" x="33" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
+        <rect class="pf-eye" x="58" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>`}
+         <path class="pf-smile" d="M43 ${def.eyeY + (def.alien ? 22 : 14)} Q50 ${def.eyeY + (def.alien ? 28 : 20)} 57 ${def.eyeY + (def.alien ? 22 : 14)}" stroke="${def.ink || '#fff'}" stroke-width="3" fill="none" stroke-linecap="round"/>
         <ellipse cx="27" cy="${def.eyeY + 10}" rx="5" ry="3" fill="${def.ink ? '#FF9DB8' : '#fff'}" opacity="${def.ink ? .55 : .28}"/><ellipse cx="73" cy="${def.eyeY + 10}" rx="5" ry="3" fill="${def.ink ? '#FF9DB8' : '#fff'}" opacity="${def.ink ? .55 : .28}"/>
       </g></svg></span></button>`;
     layer.appendChild(el);
     const f = {
       def, el, btn: el.querySelector('.pf-btn'), body: el.querySelector('.pf-body'), bub: el.querySelector('.pf-bub'),
-      x: 0, y: -200, stand: null, home: null, float: null, talking: false, drag: false, lookAt: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
+      x: 0, y: -200, stand: null, home: null, float: null, boarded: false, shrunk: false, talking: false, drag: false, lookAt: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
     };
     f.btn.addEventListener('pointerenter', () => { f.hover = true; });
     f.btn.addEventListener('pointerleave', () => { f.hover = false; });
@@ -266,7 +270,7 @@
           if (c < r.left - 8 || c > r.right + 8) { f.stand = null; fall(f); }
         }
       }
-      if (!f.stand && !f.tween && !f.drag && !f.float && ts - (f.fallT || 0) > 600) { f.fallT = ts; fall(f); }
+      if (!f.stand && !f.tween && !f.drag && !f.float && !f.boarded && ts - (f.fallT || 0) > 600) { f.fallT = ts; fall(f); }
       f.el.classList.toggle('is-floating', !!f.float);
       f.el.classList.toggle('is-standing', !!f.stand && !f.tween && !f.drag && !f.float);
       f.el.classList.toggle('is-walking', !!f.stand && Math.abs(f.vx) > 8 && !f.drag);
@@ -275,6 +279,7 @@
       f.el.style.setProperty('--ly', look ? clamp((look.y - my) / 300, -1, 1).toFixed(2) : 0);
       render(f);
     }
+    if (ufo) stepUfo(ts, dt);
   }
   function fall(f) {                                // her platform vanished: drop onto the nearest one
     const list = surfaceList(); if (!list.length) return;
@@ -306,6 +311,7 @@
   async function act(f, w, P) {
     const list = surfaceList();
     const r = Math.random();
+    if (f.def.alien && ufo && !ufoBusy && !w.caseOpen()) { const q = Math.random(); if (q < 0.15) return ufoTrip(f); if (q < 0.23) return abduct(f); }
     if (f.home && !w.same(f.stand, f.home) && Math.random() < 0.35) {          // drift back to their own spot
       const hs = list.find((q) => w.same(q, f.home));
       if (hs) { await hopTo(f, hs, hs.left + f.size + Math.random() * Math.max(1, hs.right - hs.left - f.size * 2)); return; }
@@ -351,7 +357,7 @@
       const w = W(), r0 = selRect();
       if (!w || !r0 || gathering || convoOn || reduced || document.documentElement.dataset.mascots === 'off' || Date.now() - lastSel < 15000) return;
       const P = w.poppy(); if (!P.started || P.away) return;
-      const crew = friends.filter((f) => f.ready && !f.drag);
+      const crew = friends.filter((f) => f.ready && !f.drag && !f.boarded);
       if (!crew.length) return;
       lastSel = Date.now(); gathering = true;
       crew.forEach((f) => { f.talking = true; f.hover = false; if (f.tween) { f.tween.res(false); f.tween = null; } f.stand = null; f.walkTo = null; });
@@ -380,6 +386,152 @@
     }, 600);
   });
   window.addEventListener('mascots:set', (e) => { if (!e.detail) friends.forEach((f) => { f.el.classList.remove('is-talking'); }); });
+
+  /* ---------- Zorp's aircraft: he parks it, flies it around, and sometimes abducts a friend (and brings them back) ---------- */
+  let ufo = null, ufoBusy = false;
+  function buildUfo() {
+    const el = document.createElement('div');
+    el.className = 'pf-ufo';
+    const lights = [[16, 45], [37, 51], [60, 53], [83, 51], [104, 45]].map(([x, y], i) => `<circle class="ufo-light" style="animation-delay:${i * 0.18}s" cx="${x}" cy="${y}" r="3.2"/>`).join('');
+    el.innerHTML = `<span class="pf-bub"></span><div class="pf-beam"></div>
+      <svg class="pf-ufo-svg" viewBox="0 0 120 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="ufoBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F5FF"/><stop offset=".5" stop-color="#A9B8D4"/><stop offset="1" stop-color="#5A6A8E"/></linearGradient>
+          <radialGradient id="ufoDome" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="rgba(255,255,255,.85)"/><stop offset=".45" stop-color="rgba(160,230,255,.4)"/><stop offset="1" stop-color="rgba(110,190,235,.35)"/></radialGradient>
+        </defs>
+        <g class="ufo-pilot"><circle cx="60" cy="27" r="11" fill="#C8F05A"/><g transform="rotate(-16 54 27)"><ellipse cx="54" cy="27" rx="3.4" ry="4.8" fill="#0E1F10"/></g><g transform="rotate(16 66 27)"><ellipse cx="66" cy="27" rx="3.4" ry="4.8" fill="#0E1F10"/></g></g>
+        <path d="M33 40 C33 4 87 4 87 40Z" fill="url(#ufoDome)" stroke="rgba(255,255,255,.7)" stroke-width="1.3"/>
+        <ellipse cx="60" cy="44" rx="57" ry="14" fill="url(#ufoBody)"/>
+        <ellipse cx="60" cy="49" rx="32" ry="8" fill="#3D4B6E"/>
+        ${lights}
+      </svg>`;
+    layer.appendChild(el);
+    const u = { el, bub: el.querySelector('.pf-bub'), beam: el.querySelector('.pf-beam'), x: -200, y: -200, w: 100, h: 54, stand: null, offX: 0, tween: null, cargo: null, tilt: 0 };
+    el.querySelector('.pf-ufo-svg').addEventListener('click', () => {
+      snd('poppyUfo'); el.classList.add('is-flash'); setTimeout(() => el.classList.remove('is-flash'), 900);
+      const z = friends.find((f) => f.def.alien);
+      if (z && z.stand && !z.talking) { happy(z, 1500); bubble(z, rand(['Hey! That is my ship! 🛸', 'Careful, it is very fragile.', 'Beep beep! Vroom vroom.']), 2400); }
+    });
+    return u;
+  }
+  const ufoSay = (t, ms = 2200) => { ufo.bub.textContent = t; ufo.el.classList.add('is-talking'); clearTimeout(ufo.bt); ufo.bt = setTimeout(() => ufo.el.classList.remove('is-talking'), ms); lastSpoke = Date.now(); };
+  const ufoBeam = (on, len) => { if (len != null) ufo.el.style.setProperty('--beam', Math.max(30, len) + 'px'); ufo.el.classList.toggle('is-beam', on); if (on) snd('poppyBeam'); };
+
+  function ufoGlide(target) {                         // target: { surf, x } to land on a surface, or { x, y } to hover at a spot
+    return new Promise((res) => {
+      if (ufo.tween) ufo.tween.res(false);
+      const st = target.surf ? { el: target.surf.el, kind: target.surf.kind } : null;
+      const r0 = st ? rectOf(st) : null; if (st && !r0) return res(false);
+      const fx = st ? clamp(target.x, r0.left + ufo.w / 2, r0.right - ufo.w / 2) - r0.left : 0;
+      const tx = st ? r0.left + fx - ufo.w / 2 : target.x, ty = st ? r0.top - ufo.h + 10 - 7 : target.y;
+      const dist = Math.hypot(tx - ufo.x, ty - ufo.y);
+      ufo.tween = { st, fx, tx, ty, x0: ufo.x, y0: ufo.y, t: 0, dur: clamp(dist / 450, 0.9, 2.2), arc: clamp(30 + dist * 0.08, 30, 110), res };
+      ufo.stand = null; snd('poppyUfo');
+    });
+  }
+  function ufoParkSomewhere(avoid) {
+    const list = surfaceList().filter((q) => q.kind !== 'floor' && q.kind !== 'text' && !(avoid && W().same(q, avoid)));
+    const q = rand(list.length ? list : surfaceList());
+    return q ? ufoGlide({ surf: q, x: q.left + ufo.w + Math.random() * Math.max(1, q.right - q.left - ufo.w * 2) }) : Promise.resolve(false);
+  }
+  function stepUfo(ts, dt) {
+    const w = W(), sz = w.size(); ufo.w = sz * 1.6; ufo.h = ufo.w * 0.53;
+    ufo.el.style.setProperty('--uw', ufo.w + 'px');
+    let tilt = 0;
+    if (ufo.tween) {
+      const t = ufo.tween, r = t.st ? rectOf(t.st) : null;
+      if (t.st && !r) { ufo.tween = null; t.res(false); return; }
+      t.t = Math.min(1, t.t + dt / t.dur);
+      const e = t.t < 0.5 ? 2 * t.t * t.t : 1 - Math.pow(-2 * t.t + 2, 2) / 2;
+      const tx = t.st ? r.left + t.fx - ufo.w / 2 : t.tx, ty = t.st ? r.top - ufo.h + 10 - 7 : t.ty;
+      const px = ufo.x;
+      ufo.x = t.x0 + (tx - t.x0) * e; ufo.y = t.y0 + (ty - t.y0) * e - Math.sin(Math.PI * t.t) * t.arc;
+      tilt = clamp((ufo.x - px) * 2.2, -16, 16);
+      if (t.t >= 1) { ufo.tween = null; if (t.st) { ufo.stand = t.st; ufo.offX = tx - r.left; } t.res(true); }
+    } else if (ufo.stand) {
+      const r = rectOf(ufo.stand);
+      if (!r) { ufo.stand = null; ufoParkSomewhere(); }
+      else { ufo.x = r.left + ufo.offX; ufo.y = r.top - ufo.h + 10 - 7 - Math.sin(ts / 520) * 3; }
+    } else if (!ufo.tween && ufo.y > -100 && !ufoBusy) { ufoParkSomewhere(); }
+    ufo.tilt += (tilt - ufo.tilt) * Math.min(1, dt * 8);
+    if (ufo.cargo) { ufo.cargo.x = ufo.x + ufo.w / 2 - ufo.cargo.size / 2; ufo.cargo.y = ufo.y + ufo.h * 0.55 - ufo.cargo.size / 2; }
+    ufo.el.style.transform = `translate3d(${ufo.x.toFixed(1)}px, ${ufo.y.toFixed(1)}px, 0) rotate(${ufo.tilt.toFixed(1)}deg)`;
+  }
+
+  async function board(f) {                           // walk to the ship and climb in
+    const w = W(), S = ufo.stand; if (!S) return false;
+    const surf = surfaceList().find((q) => w.same(q, S)); if (!surf) return false;
+    const cx = () => ufo.x + ufo.w / 2;
+    if (!w.same(f.stand, S)) await hopTo(f, surf, cx() - f.size);
+    if (!f.stand) return false;
+    await walk(f, cx(), 80, 4000);
+    bubble(f, rand(['Beam me up! 🛸', 'To the ship!', 'Engines on!']), 1500); await wait(500);
+    f.boarded = true; f.stand = null; f.walkTo = null; f.el.classList.add('is-boarded'); ufo.el.classList.add('has-pilot');
+    snd('poppyBlip', f.def.pitch * 1.8);
+    return true;
+  }
+  async function unboard(f) {                         // climb out next to the parked ship
+    const S = ufo.stand, r = S && rectOf(S); if (!r) { f.boarded = false; f.el.classList.remove('is-boarded'); ufo.el.classList.remove('has-pilot'); return; }
+    const side = Math.random() < 0.5 ? -1 : 1;
+    f.x = clamp(ufo.x + ufo.w / 2 + side * ufo.w * 0.62 - f.size / 2, r.left, r.right - f.size);
+    f.y = r.top - f.size + FEET + (f.def.sink || 0);
+    f.stand = { el: S.el, kind: S.kind }; f.offX = f.x - r.left; f.boarded = false;
+    f.el.classList.remove('is-boarded'); ufo.el.classList.remove('has-pilot');
+    squash(f); happy(f, 1500); snd('poppyHappy');
+  }
+  async function ufoTrip(f) {
+    if (!ufo || ufoBusy || !f.stand) return;
+    ufoBusy = true; f.talking = true;
+    try {
+      if (!(await board(f))) return;
+      ufoSay('Beam me up! 🛸', 1800);
+      await wait(400);
+      await ufoParkSomewhere(ufo.stand);
+      ufoSay(rand(['We have landed!', 'Parking... badly. 🅿️', 'Smooth landing. Mostly.']), 2000);
+      await wait(700);
+      await unboard(f);
+    } catch (e) {} finally { if (f.boarded) await unboard(f); f.talking = false; ufoBusy = false; }
+  }
+  async function abduct(f) {
+    if (!ufo || ufoBusy || !f.stand) return;
+    const w = W(), victims = free().filter((v) => v !== f && !v.def.alien && !v.hover);
+    if (!victims.length) return;
+    const v = rand(victims);
+    ufoBusy = true; f.talking = true; v.talking = true;
+    try {
+      if (!(await board(f))) return;
+      ufoSay('Initiating snack collection... 👽', 2300);
+      await wait(800);
+      await ufoGlide({ x: v.x + v.size / 2 - ufo.w / 2, y: Math.max(40, v.y - ufo.h - 70) });
+      if (v.tween) { v.tween.res(false); v.tween = null; } v.walkTo = null; v.stand = null; v.hover = false;
+      ufoBeam(true, v.y + v.size * 0.7 - (ufo.y + ufo.h * 0.8));
+      bubble(v, 'Wait, what?! 😳', 1500);
+      v.el.classList.add('is-abducted');
+      v.float = { x: ufo.x + ufo.w / 2 - v.size / 2, y: ufo.y + ufo.h * 0.55 - v.size / 2 };
+      await wait(1900);
+      v.float = null; v.boarded = true; ufo.cargo = v;
+      ufoBeam(false);
+      ufoSay('Got one! 😈', 1800);
+      await wait(600);
+      await ufoParkSomewhere(ufo.stand);
+      // let them go again, with the beam
+      ufoBeam(true, 120);
+      ufo.cargo = null; v.boarded = false;
+      v.x = ufo.x + ufo.w / 2 - v.size / 2; v.y = ufo.y + ufo.h * 0.6;
+      v.el.classList.remove('is-abducted');
+      await wait(300);
+      happy(v, 2400); bubble(v, rand(['I was abducted! 👽 They have snacks.', 'Never again! ...okay, maybe once more.', 'Aliens are weirdly nice.']), 3200);
+      await wait(1200); ufoBeam(false);
+      ufoSay('Sorry! Thank you for your cooperation. 🙏', 2400);
+      await wait(900);
+      await unboard(f);
+    } catch (e) {} finally {
+      ufo.cargo = null; ufoBeam(false);
+      v.boarded = false; v.float = null; v.talking = false; v.el.classList.remove('is-abducted');
+      if (f.boarded) await unboard(f);
+      f.talking = false; ufoBusy = false;
+    }
+  }
 
   /* ---------- reacting to you: shy when you stare, dodge when you rush, sleep when you leave, peek when you type ---------- */
   const FR = { act: Date.now(), x: 0, y: 0, t: 0, speed: 0, keys: [], wheel: [] };
@@ -496,7 +648,7 @@
     if (w.busy()) { dockBusy = false; return false; }
     const dock = document.querySelector('.dock') || document.querySelector('.ios-dock');
     if (!dock) { dockBusy = false; return false; }
-    const crew = friends.filter((f) => f.ready && !f.drag);
+    const crew = friends.filter((f) => f.ready && !f.drag && !f.boarded);
     if (crew.length < 2) { dockBusy = false; return false; }
     const a = rand(crew), b = rand(crew.filter((c) => c !== a));
     dockBusy = true; convoOn = true; w.setBusy(true);
@@ -569,7 +721,7 @@
     }
     return true;
   }
-  window.Friends = { dockFly };
+  window.Friends = { dockFly, trip: () => { const z = friends.find((f) => f.def.alien); return z && ufoTrip(z); }, abduct: () => { const z = friends.find((f) => f.def.alien); return z && abduct(z); } };
   (function dockLoop() {
     setTimeout(async () => { try { if (Math.random() < 0.85) await dockFly(); } catch (e) {} dockLoop(); }, 240000 + Math.random() * 240000);
   })();
@@ -655,6 +807,8 @@
         director(f, i); quipLoop(f, i);
       }, 1200 + i * 700);
     });
+    const zorp = friends.find((f) => f.def.alien);
+    if (zorp) setTimeout(() => { ufo = buildUfo(); const h = zorp.home && surfaceList().find((q) => w.same(q, zorp.home)); if (h) ufoGlide({ surf: h, x: h.left + ufo.w + Math.random() * Math.max(1, h.right - h.left - ufo.w * 2) }); }, 2600 + crew.length * 700);
     requestAnimationFrame(loop); convoLoop();
     window.addEventListener('resize', () => friends.forEach((f) => { f.size = sizeOf(); f.el.style.setProperty('--sz', f.size + 'px'); }));
   }
