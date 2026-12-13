@@ -40,8 +40,3 @@
 @keyframes pfSnore { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.04, .96); } }
 .pf-friend.is-shy .pf-face ellipse { opacity: .8; }
 .pf-friend.is-shy .pf-body { transform: rotate(-6deg); }
-
-/* 3D: the body is a stack of layers, the face floats in front; --ry/--rx turn the whole thing */
-.pf-3d { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: perspective(520px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
-.pf-3d .pf-l { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
-.pf-3d .pf-l { width: 100%; height: 100%; }

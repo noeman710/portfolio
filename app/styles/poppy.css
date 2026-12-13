@@ -7,11 +7,8 @@
 .poppy-btn:focus-visible { outline: 2px solid #7fb2ff; outline-offset: 4px; }
 .poppy-lean { width: 100%; height: 100%; transform-origin: center bottom; }
 .poppy-body { width: 100%; height: 100%; transform-origin: center bottom; animation: poppyFloat 3s ease-in-out infinite; }
-.poppy-svg { display: block; width: 100%; height: 100%; }
-.poppy-body { filter: drop-shadow(0 8px 14px rgba(40, 100, 230, .4)); }
-.poppy-3d { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: perspective(520px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
-.poppy-3d > .p3-l { position: absolute; inset: 0; }
-:root[data-tint="custom"] .poppy-body { filter: hue-rotate(var(--hue-rot, 0deg)) saturate(1.1) drop-shadow(0 8px 14px rgba(40, 100, 230, .4)); }
+.poppy-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 8px 14px rgba(40, 100, 230, .4)); }
+:root[data-tint="custom"] .poppy-svg { filter: hue-rotate(var(--hue-rot, 0deg)) saturate(1.1) drop-shadow(0 8px 14px rgba(40, 100, 230, .4)); }
 .poppy.is-sleeping .poppy-body { animation-duration: 6s; }
 @keyframes poppyFloat { 0%, 100% { transform: translateY(0) scale(1.01, .99); } 50% { transform: translateY(-1px) scale(.99, 1.01); } }
 @keyframes poppyWaddle { 0%, 100% { transform: translateY(0) rotate(-5deg); } 25% { transform: translateY(-5px) rotate(0); } 50% { transform: translateY(0) rotate(5deg); } 75% { transform: translateY(-5px) rotate(0); } }
