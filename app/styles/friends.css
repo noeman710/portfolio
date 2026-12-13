@@ -34,3 +34,9 @@
 /* a little shadow on the ground so they clearly stand there */
 .pf-friend::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -2px; height: 8px; border-radius: 50%; background: rgba(0,0,0,.4); filter: blur(3px); opacity: 0; transition: opacity .2s; z-index: -1; pointer-events: none; }
 .pf-friend.is-standing::after { opacity: 1; }
+
+.pf-friend.is-sleeping .pf-eye { transform: scaleY(.1); animation: none; }
+.pf-friend.is-sleeping .pf-body { animation: pfSnore 3s ease-in-out infinite; }
+@keyframes pfSnore { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.04, .96); } }
+.pf-friend.is-shy .pf-face ellipse { opacity: .8; }
+.pf-friend.is-shy .pf-body { transform: rotate(-6deg); }

@@ -112,9 +112,48 @@
     f.body.animate([{ transform: 'scale(1,1)' }, { transform: `scale(${1 + 0.18 * k},${1 - 0.2 * k})`, offset: 0.3 }, { transform: `scale(${1 - 0.05 * k},${1 + 0.07 * k})`, offset: 0.65 }, { transform: 'scale(1,1)' }], { duration: 320, easing: 'ease-out' });
   }
   function poke(f) {
-    happy(f, 1500); squash(f, 1.4); bubble(f, rand(BUBBLES), 1100);
+    wakeAll(true);
+    const now = Date.now(); f.pk = (f.pk || []).filter((t) => now - t < 4000); f.pk.push(now);
+    const n = f.pk.length;
+    happy(f, 1500); squash(f, 1.4);
     snd('poppyBlip', f.def.pitch * 1.5); setTimeout(() => snd('poppyBlip', f.def.pitch * 2), 70);
     if (!reduced && f.stand && !f.tween) hopInPlace(f);
+    if (n <= 1) bubble(f, rand(BUBBLES), 1100);
+    else if (n === 2) bubble(f, rand(['Hehe! 😄', 'Boop received. 💙']), 1300);
+    else if (n === 3) bubble(f, 'That tickles! 🤭', 1400);
+    else if (n === 4) dizzy(f);
+    else if (n === 5) bubble(f, 'Okay okay, one more and I am leaving... 👀', 1800);
+    else { f.pk = []; sulk(f); }
+  }
+  function dizzy(f) {
+    bubble(f, '✨ so dizzy... ✨', 2200);
+    if (!reduced) f.body.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(720deg)' }], { duration: 1000, easing: 'ease-in-out' });
+    snd('poppySurprised');
+  }
+  async function sulk(f) {                        // poked too much: storms off, another friend comes to cheer them up
+    const w = W(); if (!w || reduced || !f.stand) return;
+    f.talking = true; bubble(f, 'Hmph! I am leaving. 😤', 2200); snd('poppyAnnoyed');
+    try {
+      await wait(900);
+      const list = surfaceList().filter((q) => !w.same(q, f.stand) && q.kind !== 'floor');
+      const far = list.sort((a, b) => Math.abs(b.left - f.x) - Math.abs(a.left - f.x))[0];
+      if (far) await hopTo(f, far, far.left + f.size + Math.random() * Math.max(1, far.right - far.left - f.size * 2));
+      const pal = friends.filter((o) => o !== f && o.ready && o.stand && !o.talking && !o.drag)[0];
+      if (pal && f.stand) {
+        pal.talking = true;
+        const st = surfaceList().find((q) => w.same(q, f.stand));
+        if (st) await hopTo(pal, st, f.x + f.size / 2 + (Math.random() < 0.5 ? -1 : 1) * f.size * 0.95);
+        pal.lookAt = { x: f.x + f.size / 2, y: f.y }; 
+        bubble(pal, rand(["Aww, don't mind the human. 🫂", 'Hey, you ok? I brought hugs.']), 2600); await wait(2900);
+        bubble(f, 'Okay... I feel better now. 💙', 2300); happy(f, 2200); snd('poppyHappy'); await wait(2400);
+        pal.lookAt = null; pal.talking = false;
+      }
+    } finally { f.talking = false; }
+  }
+  function wakeAll(quiet) {
+    const sl = friends.filter((f) => f.sleep); if (!sl.length) return;
+    sl.forEach((f) => { f.sleep = false; f.talking = false; f.el.classList.remove('is-sleeping'); });
+    if (!quiet || Math.random() < 0.5) { const f = rand(sl); bubble(f, rand(['Huh?! I was not sleeping!', 'Oh! You are back! 👀', '*yawn* ...hi.']), 2000); snd('poppyBlip', f.def.pitch * 1.6); if (!reduced) hopInPlace(f); }
   }
 
   /* ---------- dragging: pick one up and put it somewhere, that becomes its new home ---------- */
@@ -257,7 +296,7 @@
     await wait(1500 + i * 900);
     for (;;) {
       await wait(700 + Math.random() * 1700);
-      const w = W(); if (!w || f.tween || !f.stand || f.hover || f.drag || f.talking || document.hidden) continue;
+      const w = W(); if (!w || f.tween || !f.stand || f.hover || f.drag || f.talking || f.sleep || document.hidden) continue;
       const P = w.poppy(); if (!P.started || P.away || document.documentElement.dataset.mascots === 'off') continue;
       if (reduced) continue;
       try { await Promise.race([act(f, w, P), wait(9000)]); } catch (e) {}
@@ -341,6 +380,110 @@
     }, 600);
   });
   window.addEventListener('mascots:set', (e) => { if (!e.detail) friends.forEach((f) => { f.el.classList.remove('is-talking'); }); });
+
+  /* ---------- reacting to you: shy when you stare, dodge when you rush, sleep when you leave, peek when you type ---------- */
+  const FR = { act: Date.now(), x: 0, y: 0, t: 0, speed: 0, keys: [], wheel: [] };
+  const cdOk = (o, key, ms) => { o.cd = o.cd || {}; if (Date.now() - (o.cd[key] || 0) < ms) return false; o.cd[key] = Date.now(); return true; };
+  const GL = { cd: {} };
+  const free = () => friends.filter((f) => f.ready && f.stand && !f.tween && !f.drag && !f.talking && !f.sleep && !f.float);
+  const mascotsOn = () => document.documentElement.dataset.mascots !== 'off';
+  const saySome = (list, texts, ms = 2200) => { const f = rand(list); if (!f) return null; happy(f, 1500); bubble(f, rand(texts), ms); snd('poppyBlip', f.def.pitch * 1.5); return f; };
+
+  document.addEventListener('pointermove', (e) => {
+    const now = performance.now(), dt = Math.max(1, now - FR.t);
+    FR.speed = Math.hypot(e.clientX - FR.x, e.clientY - FR.y) / dt * 1000; FR.x = e.clientX; FR.y = e.clientY; FR.t = now;
+    FR.act = Date.now(); wakeAll(true);
+  }, { passive: true });
+  ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { FR.act = Date.now(); wakeAll(true); }, true));
+
+  // staring contest / rushing past
+  setInterval(() => {
+    const w = W(); if (!w || !mascotsOn() || reduced || document.hidden) return;
+    for (const f of friends) {
+      if (!f.ready || f.drag || f.float || f.sleep || !f.stand) continue;
+      const mx = f.x + f.size / 2, my = f.y + f.size / 2, d = Math.hypot(FR.x - mx, FR.y - my);
+      if (f.hover && !f.talking) {
+        f.hoverFor = (f.hoverFor || 0) + 0.4;
+        if (f.hoverFor > 1.6 && cdOk(f, 'shy', 25000)) {
+          f.el.classList.add('is-shy'); setTimeout(() => f.el.classList.remove('is-shy'), 3000);
+          bubble(f, rand(['Hehe, hi! 🙈', 'Staring contest? You win.', 'You can click me, I do not bite.']), 2400); snd('poppyBlip', f.def.pitch * 1.7);
+        }
+      } else f.hoverFor = 0;
+      if (!f.hover && !f.talking && !f.tween && FR.speed > 1700 && d < f.size * 1.7 && cdOk(f, 'dodge', 12000)) {
+        bubble(f, rand(['Whoa, too fast! 💨', 'Zoom! Did you see that?', 'Hey! Watch the cursor!']), 1800); hopInPlace(f); snd('poppySurprised');
+      }
+    }
+  }, 400);
+
+  // they fall asleep when you go quiet, one by one
+  setInterval(() => {
+    if (!mascotsOn() || reduced || document.hidden || dockBusy || convoOn || gathering) return;
+    if (Date.now() - FR.act < 32000) return;
+    const f = free()[0]; if (!f) return;
+    f.sleep = true; f.talking = true; f.el.classList.add('is-sleeping');
+    bubble(f, '💤 z z z', 2600);
+  }, 3500);
+  setInterval(() => { friends.forEach((f) => { if (f.sleep) bubble(f, rand(['z z z', '💤', 'mmh... snack...']), 2200); }); }, 5000);
+
+  // peeking when you type
+  document.addEventListener('keydown', (e) => {
+    const el = e.target; if (!el || !(el.matches && el.matches('input, textarea, [contenteditable="true"]'))) return;
+    const now = Date.now(); FR.keys = FR.keys.filter((t) => now - t < 6000); FR.keys.push(now);
+    if (FR.keys.length < 12 || !cdOk(GL, 'type', 60000)) return;
+    const w = W(), f = free()[0]; if (!w || !f || !mascotsOn() || reduced) return;
+    const r = el.getBoundingClientRect(); f.talking = true;
+    (async () => {
+      try {
+        const list = surfaceList(); let best = null, bd = 1e9;
+        for (const q of list) { const d = Math.hypot(clamp(r.left + r.width / 2, q.left, q.right) - (r.left + r.width / 2), q.top - r.top) + (q.kind === 'floor' ? 200 : 0); if (d < bd) { bd = d; best = q; } }
+        if (best) await hopTo(f, best, r.left + r.width / 2 + f.size);
+        f.lookAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        bubble(f, rand(['Psst, what are you writing? 👀', 'Typing so fast! ⌨️', 'Is that a secret? I am not reading. (I am reading.)']), 3200);
+        await wait(5000);
+      } catch (er) {} finally { f.lookAt = null; f.talking = false; }
+    })();
+  }, true);
+
+  // lots of scrolling makes them dizzy
+  document.addEventListener('wheel', () => {
+    const now = Date.now(); FR.wheel = FR.wheel.filter((t) => now - t < 2000); FR.wheel.push(now);
+    if (FR.wheel.length > 28 && cdOk(GL, 'scroll', 30000)) { const f = free()[0]; if (f) { dizzy(f); bubble(f, 'Weee! So much scrolling! 🌀', 2400); } }
+  }, { passive: true });
+
+  // toggles and big changes
+  document.addEventListener('click', (e) => {
+    const t = e.target; if (!t || !t.closest || !mascotsOn()) return;
+    if (t.closest('#gravity-toggle') && cdOk(GL, 'grav', 6000)) { friends.forEach((f, i) => setTimeout(() => { if (f.ready && !f.drag) { bubble(f, rand(['Whoa, gravity?!', 'Hold on to something!', 'Everything is falling!']), 2000); if (!reduced && f.stand && !f.tween) hopInPlace(f); } }, i * 250)); }
+    else if (t.closest('#sound-toggle') && cdOk(GL, 'snd', 5000)) saySome(free(), ['Ooh, the sound switch! 🎚️', 'Shh... or was it "yay"? 🔊']);
+    else if (t.closest('#trash-dock') && cdOk(GL, 'trash', 8000)) saySome(free(), ['The trash! Please do not throw me in. 🥺', 'Ew, what is in there?']);
+    else if (t.closest('.menu-search-btn') && cdOk(GL, 'search', 8000)) saySome(free(), ['Searching for something? I can help look! 🔍']);
+    else if (!t.closest('.os-window, .dock, .ios-dock, .widget, .desktop-icon, .menu-bar, .pf-friend, .poppy, .ctx-menu, .ml-overlay, .ios-shell, [data-open]') && cdOk(GL, 'call', 7000)) callOver(e.clientX, e.clientY);
+  });
+  new MutationObserver(() => { if (mascotsOn() && cdOk(GL, 'tint', 20000)) saySome(free(), ['Ooh, pretty colours! I stay the same though. 😎', 'Colour party! Mine never change. 💅']); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tint'] });
+  window.addEventListener('wallpaper:set', () => { if (mascotsOn() && cdOk(GL, 'wall', 10000)) setTimeout(() => saySome(free(), ['New wallpaper! Very fancy. ✨', 'Ooh, the room changed!']), 900); });
+  document.querySelectorAll('.os-window').forEach((win) => {
+    let was = win.classList.contains('is-visible');
+    new MutationObserver(() => {
+      const now = win.classList.contains('is-visible');
+      if (was && !now && mascotsOn() && cdOk(GL, 'close', 9000)) saySome(free(), ['Bye bye, window! 👋', 'Closed it! Tidy human.', 'Oh no, it is gone... 🥲']);
+      was = now;
+    }).observe(win, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  // click the empty desktop: the nearest friend runs over, "you rang?"
+  async function callOver(x, y) {
+    const w = W(), cand = free(); if (!w || !cand.length || reduced) return;
+    const f = cand.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    f.talking = true;
+    try {
+      const list = surfaceList();
+      const under = list.filter((q) => x > q.left + 4 && x < q.right - 4 && q.top >= y - 40).sort((a, b) => a.top - b.top)[0] || list.find((q) => q.kind === 'floor');
+      if (under) await hopTo(f, under, x);
+      f.lookAt = { x, y };
+      bubble(f, rand(['You rang? 🛎️', 'Yes?! I am here! 🙋', 'Did you call me?']), 2400); happy(f, 2000); snd('poppyHi');
+      await wait(2000);
+    } catch (er) {} finally { f.lookAt = null; f.talking = false; }
+  }
 
   /* ---------- the crazy one: everybody agrees to pick up the dock, fly around with it, then put it back ---------- */
   let dockBusy = false;
