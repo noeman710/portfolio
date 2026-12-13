@@ -24,34 +24,43 @@
     <div class="poppy-z" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></div>
     <button class="poppy-btn" type="button" data-silent aria-label="Poppy, the mascot. Click to talk to her">
       <div class="poppy-lean"><div class="poppy-body">
-        <svg viewBox="-20 -20 394 394" class="poppy-svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="pGrad" x1="177" y1="354" x2="177" y2="30" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#9CC4FF"/><stop offset="1" stop-color="#3A78E0"/>
-            </linearGradient>
-            <radialGradient id="pDepth" cx="30%" cy="20%" r="85%">
-              <stop stop-color="white" stop-opacity=".45"/><stop offset=".5" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#0a2a73" stop-opacity=".22"/>
-            </radialGradient>
-          </defs>
-          <circle cx="177" cy="177" r="177" fill="url(#pGrad)"/>
-          <circle cx="177" cy="177" r="177" fill="url(#pDepth)"/>
-          <g class="p-cheeks"><ellipse cx="96" cy="196" rx="24" ry="14" fill="#fff" opacity=".28"/><ellipse cx="258" cy="196" rx="24" ry="14" fill="#fff" opacity=".28"/></g>
-          <g class="p-look">
-            <g class="p-eyes">
-              <rect class="p-eye p-eye-l" x="123" y="105" width="36" height="72" rx="18" fill="#fff"/>
-              <rect class="p-eye p-eye-r" x="195" y="105" width="36" height="72" rx="18" fill="#fff"/>
+        <div class="poppy-3d">
+          <svg viewBox="-20 -20 394 394" class="poppy-svg p3-l" aria-hidden="true" style="transform:translateZ(-30px) scale(.62)"><circle cx="177" cy="177" r="177" fill="#2752b0"/></svg>
+          <svg viewBox="-20 -20 394 394" class="poppy-svg p3-l" aria-hidden="true" style="transform:translateZ(-22px) scale(.82)"><circle cx="177" cy="177" r="177" fill="#2f60c4"/></svg>
+          <svg viewBox="-20 -20 394 394" class="poppy-svg p3-l" aria-hidden="true" style="transform:translateZ(-14px) scale(.93)"><circle cx="177" cy="177" r="177" fill="#3569d0"/></svg>
+          <svg viewBox="-20 -20 394 394" class="poppy-svg p3-l" aria-hidden="true" style="transform:translateZ(-7px) scale(.98)"><circle cx="177" cy="177" r="177" fill="#3a74dc"/></svg>
+          <svg viewBox="-20 -20 394 394" class="poppy-svg p3-l" aria-hidden="true">
+            <defs>
+              <linearGradient id="pGrad" x1="177" y1="354" x2="177" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#9CC4FF"/><stop offset="1" stop-color="#3A78E0"/>
+              </linearGradient>
+              <radialGradient id="pDepth" cx="30%" cy="20%" r="85%">
+                <stop stop-color="white" stop-opacity=".45"/><stop offset=".5" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#0a2a73" stop-opacity=".22"/>
+              </radialGradient>
+            </defs>
+            <circle cx="177" cy="177" r="177" fill="url(#pGrad)"/>
+            <circle cx="177" cy="177" r="177" fill="url(#pDepth)"/>
+          </svg>
+          <svg viewBox="-20 -20 394 394" class="poppy-svg p3-l" aria-hidden="true" style="transform:translateZ(8px) scale(.95)"><circle cx="177" cy="177" r="177" fill="url(#pGrad)"/><circle cx="177" cy="177" r="177" fill="url(#pDepth)"/></svg>
+          <svg viewBox="-20 -20 394 394" class="poppy-svg p3-l p3-face" aria-hidden="true" style="transform:translateZ(22px) scale(.92)">
+            <g class="p-cheeks"><ellipse cx="96" cy="196" rx="24" ry="14" fill="#fff" opacity=".28"/><ellipse cx="258" cy="196" rx="24" ry="14" fill="#fff" opacity=".28"/></g>
+            <g class="p-look">
+              <g class="p-eyes">
+                <rect class="p-eye p-eye-l" x="123" y="105" width="36" height="72" rx="18" fill="#fff"/>
+                <rect class="p-eye p-eye-r" x="195" y="105" width="36" height="72" rx="18" fill="#fff"/>
+              </g>
+              <g class="p-happy"><path d="M117 158 Q141 118 165 158" /><path d="M189 158 Q213 118 237 158" /></g>
+              <g class="p-hearts" fill="#fff">
+                <path transform="translate(141 138) scale(.95)" d="M0 -6 C-10 -30 -42 -16 -28 10 C-22 22 -8 30 0 40 C8 30 22 22 28 10 C42 -16 10 -30 0 -6Z"/>
+                <path transform="translate(213 138) scale(.95)" d="M0 -6 C-10 -30 -42 -16 -28 10 C-22 22 -8 30 0 40 C8 30 22 22 28 10 C42 -16 10 -30 0 -6Z"/>
+              </g>
+              <g class="p-brows-mad"><path d="M112 98 L164 120"/><path d="M242 98 L190 120"/></g>
+              <g class="p-brows-sad"><path d="M112 124 L162 104"/><path d="M242 124 L192 104"/></g>
             </g>
-            <g class="p-happy"><path d="M117 158 Q141 118 165 158" /><path d="M189 158 Q213 118 237 158" /></g>
-            <g class="p-hearts" fill="#fff">
-              <path transform="translate(141 138) scale(.95)" d="M0 -6 C-10 -30 -42 -16 -28 10 C-22 22 -8 30 0 40 C8 30 22 22 28 10 C42 -16 10 -30 0 -6Z"/>
-              <path transform="translate(213 138) scale(.95)" d="M0 -6 C-10 -30 -42 -16 -28 10 C-22 22 -8 30 0 40 C8 30 22 22 28 10 C42 -16 10 -30 0 -6Z"/>
-            </g>
-            <g class="p-brows-mad"><path d="M112 98 L164 120"/><path d="M242 98 L190 120"/></g>
-            <g class="p-brows-sad"><path d="M112 124 L162 104"/><path d="M242 124 L192 104"/></g>
-          </g>
-          <circle class="p-mouth-o" cx="177" cy="236" r="15"/>
-          <path class="p-mouth-flat" d="M155 244 L199 244"/>
-        </svg>
+            <circle class="p-mouth-o" cx="177" cy="236" r="15"/>
+            <path class="p-mouth-flat" d="M155 244 L199 244"/>
+          </svg>
+        </div>
       </div></div>
       <span class="poppy-steam" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>`;
@@ -405,12 +414,27 @@
   }
 
   /* ---------- eyes ---------- */
+  let ry = 0, rx = 0, spinA = 0, spinX = 0, turnOv = null, lastLookT = performance.now();
+  const p3d = $('.poppy-3d', root);
+  function spin3d() { if (!reduced && !spinA) { spinA = 360; snd('poppyBlip', 1.4); } }
+  async function scan3d() { if (reduced) return; turnOv = -40; await wait(650); turnOv = 40; await wait(900); turnOv = 0; await wait(450); turnOv = null; }
+  function turn3d(dx, dy) {
+    const now = performance.now(), dt = Math.min(0.05, (now - lastLookT) / 1000); lastLookT = now;
+    let tR = clamp(dx / 260, -1, 1) * 36, tX = -clamp(dy / 260, -1, 1) * 14;
+    if (turnOv != null) { tR = turnOv; tX = 0; }
+    if (sleeping) { tR = 0; tX = 12; }
+    if (reduced) { tR = 0; tX = 0; }
+    const k = Math.min(1, dt * 7); ry += (tR - ry) * k; rx += (tX - rx) * k;
+    if (spinA > 0) { const st = Math.min(spinA, dt * 760); spinA -= st; spinX += st; if (spinA <= 0) spinX = 0; }
+    p3d.style.setProperty('--ry', (ry + spinX).toFixed(1) + 'deg'); p3d.style.setProperty('--rx', rx.toFixed(1) + 'deg');
+  }
   function updateLook() {
     const c = center();
     const src = lookOverride || (grounded && Math.abs(vx) > 8 ? { x: c.x + Math.sign(vx) * 400, y: c.y } : (cursor.has ? cursor : null));
-    if (!src || reduced) { lookG.style.transform = 'translate(0,0)'; return; }
+    if (!src || reduced) { lookG.style.transform = 'translate(0,0)'; turn3d(0, 0); return; }
     const dx = src.x - c.x, dy = src.y - c.y, d = Math.hypot(dx, dy) || 1;
-    const m = Math.min(1, d / 260) * 20;
+    turn3d(dx, dy);
+    const m = Math.min(1, d / 260) * 10;
     lookG.style.transform = `translate(${((dx / d) * m).toFixed(1)}px, ${((dy / d) * m * 0.8).toFixed(1)}px)`;
   }
 
@@ -821,7 +845,11 @@
     lookOverride = null;
   }
 
-  const FUNNY = [flip, dance, sneeze, yawn, knock, zoomies, peek, wave];
+  async function showOff() {
+    if (Math.random() < 0.5) await scan3d();
+    else { spin3d(); quip(rand(['Ta-daa! ✨', 'Look, I have depth!', 'Now in 3D!', 'Spin cycle! 🌀']), 1800, 'happy'); await wait(1000); }
+  }
+  const FUNNY = [flip, dance, sneeze, yawn, knock, zoomies, peek, wave, showOff, showOff];
 
   async function wander() {
     const r = rectOf(stand); if (!r) return;

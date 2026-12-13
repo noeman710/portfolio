@@ -16,7 +16,7 @@
   const FAMILY = [
     { id: 'boo', name: 'Boo', c1: '#FFFFFF', c2: '#BFCDEE', pitch: 0.8, scale: 1, eyeY: 42, ink: '#1B2340', sink: -16, fly: true,
       d: 'M16 92 L16 46 C16 22 31 6 50 6 C69 6 84 22 84 46 L84 92 L73 81 L62 92 L50 81 L38 92 L27 81Z' },
-    { id: 'mochi', name: 'Mochi', c1: '#B6F5CF', c2: '#46C98A', pitch: 0.9, scale: 0.78, eyeY: 46,
+    { id: 'mochi', name: 'Mochi', sphere: true, c1: '#B6F5CF', c2: '#46C98A', pitch: 0.9, scale: 0.78, eyeY: 46,
       d: 'M50 8 C78 6 96 30 92 56 C88 82 68 94 46 92 C22 90 6 74 9 50 C12 26 28 10 50 8Z' },
     { id: 'pip', name: 'Pip', c1: '#FFD9A0', c2: '#FF9A3C', pitch: 1.25, scale: 0.7, eyeY: 62,
       d: 'M50 10 C58 10 64 16 70 26 L90 66 C96 78 90 90 76 90 L24 90 C10 90 4 78 10 66 L30 26 C36 16 42 10 50 10Z' },
@@ -59,19 +59,30 @@
     el.className = 'pf-friend';
     el.dataset.friend = def.id;
     const g = `pfg-${def.id}`;
-    el.innerHTML = `<span class="pf-bub"></span><button class="pf-btn" data-silent aria-label="${def.name}, one of Poppy's friends"><span class="pf-body">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${g}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="${def.c1}"/><stop offset="1" stop-color="${def.c2}"/></radialGradient></defs>
-      <path d="${def.d}" fill="url(#${g})"/>
-      <g class="pf-face" style="transform:translate(calc(var(--lx,0)*3px),calc(var(--ly,0)*2px))">
-        <rect class="pf-eye" x="33" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
-        <rect class="pf-eye" x="58" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${def.ink || '#fff'}"/>
-        <path class="pf-smile" d="M43 ${def.eyeY + 14} Q50 ${def.eyeY + 20} 57 ${def.eyeY + 14}" stroke="${def.ink || '#fff'}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    // real depth: the shape is a stack of thin layers (an extruded / domed body) and the face floats in front of it,
+    // so when the whole thing turns on its Y axis the face slides across the body like a head turning.
+    const ink = def.ink || '#fff';
+    const shape = (fill, extra = '') => `<path d="${def.d}" fill="${fill}" ${extra}/>`;
+    const back = [], front = [];
+    const steps = [-14, -11, -8, -5, -2.5];
+    steps.forEach((z, i) => back.push(`<svg class="pf-l" viewBox="0 0 100 100" aria-hidden="true" style="transform:translateZ(${z}px);filter:brightness(${(0.62 + i * 0.07).toFixed(2)})">${shape(def.c2)}</svg>`));
+    if (def.sphere) [3, 6, 9].forEach((z, i) => front.push(`<svg class="pf-l" viewBox="0 0 100 100" aria-hidden="true" style="transform:translateZ(${z}px) scale(${(1 - (i + 1) * 0.07).toFixed(2)})">${shape(`url(#${g})`)}</svg>`));
+    const face = `<svg class="pf-l pf-facel" viewBox="0 0 100 100" aria-hidden="true" style="transform:translateZ(${def.sphere ? 12 : 4}px)">
+      <g class="pf-face" style="transform:translate(calc(var(--lx,0)*1.5px),calc(var(--ly,0)*1px))">
+        <rect class="pf-eye" x="33" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${ink}"/>
+        <rect class="pf-eye" x="58" y="${def.eyeY - 7}" width="9" height="15" rx="4.5" fill="${ink}"/>
+        <path class="pf-smile" d="M43 ${def.eyeY + 14} Q50 ${def.eyeY + 20} 57 ${def.eyeY + 14}" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>
         <ellipse cx="27" cy="${def.eyeY + 10}" rx="5" ry="3" fill="${def.ink ? '#FF9DB8' : '#fff'}" opacity="${def.ink ? .55 : .28}"/><ellipse cx="73" cy="${def.eyeY + 10}" rx="5" ry="3" fill="${def.ink ? '#FF9DB8' : '#fff'}" opacity="${def.ink ? .55 : .28}"/>
-      </g></svg></span></button>`;
+      </g></svg>`;
+    el.innerHTML = `<span class="pf-bub"></span><button class="pf-btn" data-silent aria-label="${def.name}, one of Poppy's friends"><span class="pf-body"><span class="pf-3d">
+      ${back.join('')}
+      <svg class="pf-l" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${g}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="${def.c1}"/><stop offset="1" stop-color="${def.c2}"/></radialGradient></defs>${shape(`url(#${g})`)}</svg>
+      ${front.join('')}
+      ${face}</span></span></button>`;
     layer.appendChild(el);
     const f = {
       def, el, btn: el.querySelector('.pf-btn'), body: el.querySelector('.pf-body'), bub: el.querySelector('.pf-bub'),
-      x: 0, y: -200, stand: null, home: null, float: null, talking: false, drag: false, lookAt: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
+      x: 0, y: -200, stand: null, home: null, float: null, ry: 0, rx: 0, spinA: 0, spinX: 0, turn: null, talking: false, drag: false, lookAt: null, offX: 0, walkTo: null, speed: 0, busy: false, tween: null, hover: false, vx: 0, ready: false, size: 0,
     };
     f.btn.addEventListener('pointerenter', () => { f.hover = true; });
     f.btn.addEventListener('pointerleave', () => { f.hover = false; });
@@ -119,11 +130,16 @@
     snd('poppyBlip', f.def.pitch * 1.5); setTimeout(() => snd('poppyBlip', f.def.pitch * 2), 70);
     if (!reduced && f.stand && !f.tween) hopInPlace(f);
     if (n <= 1) bubble(f, rand(BUBBLES), 1100);
-    else if (n === 2) bubble(f, rand(['Hehe! 😄', 'Boop received. 💙']), 1300);
+    else if (n === 2) { bubble(f, rand(['Hehe! 😄', 'Boop received. 💙']), 1300); spin3d(f); }
     else if (n === 3) bubble(f, 'That tickles! 🤭', 1400);
     else if (n === 4) dizzy(f);
     else if (n === 5) bubble(f, 'Okay okay, one more and I am leaving... 👀', 1800);
     else { f.pk = []; sulk(f); }
+  }
+  function spin3d(f) { if (!reduced && !f.spinA) f.spinA = 360; }
+  async function scan3d(f) {                       // look left, then right, with depth
+    if (reduced) return;
+    f.turn = -40; await wait(650); f.turn = 40; await wait(900); f.turn = 0; await wait(450); f.turn = null;
   }
   function dizzy(f) {
     bubble(f, '✨ so dizzy... ✨', 2200);
@@ -273,6 +289,15 @@
       const look = f.lookAt || (cur.has ? cur : null), mx = f.x + f.size / 2, my = f.y + f.size / 2;
       f.el.style.setProperty('--lx', clamp((f.vx && !f.lookAt ? Math.sign(f.vx) * 400 : (look ? look.x - mx : 0)) / 300, -1, 1).toFixed(2));
       f.el.style.setProperty('--ly', look ? clamp((look.y - my) / 300, -1, 1).toFixed(2) : 0);
+      // 3D: turn the head towards what they look at (or the way they walk), plus show-off spins
+      const lxv = parseFloat(f.el.style.getPropertyValue('--lx')) || 0, lyv = parseFloat(f.el.style.getPropertyValue('--ly')) || 0;
+      let tRy = f.turn != null ? f.turn : lxv * 36, tRx = f.turn != null ? 0 : -lyv * 14;
+      if (f.sleep) { tRy = 0; tRx = 12; }
+      if (reduced) { tRy = 0; tRx = 0; }
+      const kk = Math.min(1, dt * 7);
+      f.ry += (tRy - f.ry) * kk; f.rx += (tRx - f.rx) * kk;
+      if (f.spinA > 0) { const st = Math.min(f.spinA, dt * 760); f.spinA -= st; f.spinX += st; if (f.spinA <= 0) f.spinX = 0; }
+      f.el.style.setProperty('--ry', (f.ry + f.spinX).toFixed(1) + 'deg'); f.el.style.setProperty('--rx', f.rx.toFixed(1) + 'deg');
       render(f);
     }
   }
@@ -317,6 +342,7 @@
         happy(f, 2000); for (let k = 0; k < 2; k++) { hopInPlace(f); await wait(500); } return;
       }
     }
+    if (Math.random() < 0.14) { await showOff(f); return; }
     if (r < 0.3) {
       const rr = rectOf(f.stand); if (!rr) return;
       await walk(f, rr.left + f.size / 2 + Math.random() * (rr.right - rr.left - f.size), 45 + Math.random() * 35);
@@ -335,6 +361,10 @@
       happy(f, 1800);
       for (let k = 0; k < 4; k++) { f.body.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${k % 2 ? 10 : -10}deg) translateY(-6px)` }, { transform: 'rotate(0)' }], { duration: 280, easing: 'ease-in-out' }); snd('poppyBlip', f.def.pitch * (1 + k * 0.12)); await wait(280); }
     } else { bubble(f, rand(BUBBLES), 1200); hopInPlace(f); await wait(500); }
+  }
+  async function showOff(f) {                       // random 3D turns: scan the room or do a full spin
+    if (Math.random() < 0.5) { await scan3d(f); }
+    else { spin3d(f); bubble(f, rand(['Ta-daa! ✨', 'Look, I have depth!', 'Spin cycle! 🌀', 'Now in 3D!']), 1800); happy(f, 1500); snd('poppyBlip', f.def.pitch * 1.6); await wait(1000); }
   }
 
   /* ---------- selecting text: they float up and circle slowly round the selected area ---------- */
