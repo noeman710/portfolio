@@ -120,6 +120,7 @@ const WM = {
            <dl class="case-ux-list">${ux.rows.map(([label, text]) => `<div><dt>${label}</dt><dd>${text}</dd></div>`).join('')}</dl>`
         : '';
     }
+    renderCaseExtras(el, data);
     el.querySelector('.case-role').textContent = data.role;
     el.querySelector('.case-context').textContent = data.context;
     el.querySelector('.case-scope').textContent = data.scope;
@@ -227,4 +228,55 @@ const WM = {
 function openResume() {
   const link = document.getElementById('resume-download-link');
   if (link) window.open(link.href, '_blank');
+}
+
+
+/* user flows, personas and low-fi screens inside the case viewer */
+const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function renderCaseExtras(el, data) {
+  const flowsBox = el.querySelector('.case-flows');
+  const flows = data.flows || [];
+  if (flowsBox) {
+    flowsBox.hidden = !flows.length;
+    flowsBox.innerHTML = flows.length
+      ? `<h3 class="case-ux-title">User flow</h3>` + flows.map((f) => `
+        <figure class="flow">
+          <figcaption><strong>${escHtml(f.title)}</strong>${f.who ? `<span>${escHtml(f.who)}</span>` : ''}</figcaption>
+          <ol class="flow-track">${f.steps.map((s, i) => `
+            <li class="flow-node is-${s.t}">
+              <span class="flow-box">${escHtml(s.label)}</span>
+              ${s.t === 'decision' && s.no ? `<span class="flow-no"><b>If not</b> ${escHtml(s.no)}</span>` : ''}
+            </li>`).join('')}
+          </ol>
+        </figure>`).join('')
+      : '';
+  }
+
+  const pBox = el.querySelector('.case-personas');
+  const personas = data.personas || [];
+  if (pBox) {
+    pBox.hidden = !personas.length;
+    const list = (title, arr) => arr && arr.length ? `<h5>${title}</h5><ul>${arr.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>` : '';
+    pBox.innerHTML = personas.length
+      ? `<h3 class="case-ux-title">User personas</h3><div class="persona-grid">${personas.map((p) => `
+        <article class="persona">
+          ${p.img ? `<img src="${escHtml(p.img)}" alt="${escHtml(p.name)}" loading="lazy">` : `<span class="persona-av">${escHtml((p.name || '?').charAt(0))}</span>`}
+          <h4>${escHtml(p.name)}</h4>
+          <p class="persona-role">${escHtml([p.age, p.role].filter(Boolean).join(' · '))}</p>
+          ${p.quote ? `<blockquote>${escHtml(p.quote)}</blockquote>` : ''}
+          ${list('Goals', p.goals)}${list('Frustrations', p.frustrations)}${list('Habits', p.habits)}
+        </article>`).join('')}</div>`
+      : '';
+  }
+
+  const sBox = el.querySelector('.case-screens');
+  const screens = data.screens || [];
+  if (sBox) {
+    sBox.hidden = !screens.length;
+    sBox.innerHTML = screens.length
+      ? `<h3 class="case-ux-title">Low-fidelity screens</h3><div class="screen-grid">${screens.map((s) => `
+        <figure><img src="${escHtml(s.src)}" alt="${escHtml(s.caption || 'Low-fidelity screen')}" loading="lazy">${s.caption ? `<figcaption>${escHtml(s.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
+      : '';
+  }
 }

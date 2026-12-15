@@ -96,4 +96,3 @@
 .wheel-reset:hover { color: #fff; }
 @media (max-width: 760px) { .menu-swatches { display: none; } }
 
-@media (max-width: 760px) { .menu-mascots-btn { display: flex; } .menu-mascots-btn span:first-child { display: none; } }
