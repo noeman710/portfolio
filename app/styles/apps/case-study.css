@@ -81,3 +81,26 @@
 .screen-grid figure { margin: 0; }
 .screen-grid img { width: 100%; border-radius: 10px; border: 1px solid var(--window-border); display: block; }
 .screen-grid figcaption { margin-top: 6px; font-size: 0.76rem; color: var(--text-tertiary); }
+
+.fl-sys { fill: rgba(255,255,255,.025); stroke: rgba(255,255,255,.14); stroke-width: 1; }
+.fl-line.is-sys { stroke-dasharray: 2 3; opacity: .6; }
+.flow-text.is-sys { font-size: 10px; color: var(--text-secondary); }
+.fl-mood circle { fill: #1c1c20; stroke-width: 1.4; }
+.fl-mood.is-u circle { stroke: #34c759; } .fl-mood.is-f circle { stroke: #ffcc00; } .fl-mood.is-d circle { stroke: #ff453a; }
+.fl-mood text { font-size: 11px; }
+.fl-pain circle { fill: #ff9f0a; }
+.fl-pain text { fill: #1c1c20; font-size: 10.5px; font-weight: 700; }
+.flow-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; font-size: 0.72rem; color: var(--text-tertiary); }
+.flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.flow-legend i { font-style: normal; display: inline-block; }
+.lg-user { width: 16px; height: 10px; border-radius: 4px; background: rgba(255,255,255,.1); border: 1px solid var(--window-border); }
+.lg-sys { width: 16px; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,.25); }
+.lg-mood { font-size: 10px; letter-spacing: -2px; }
+.lg-pain { width: 14px; height: 14px; border-radius: 50%; background: #ff9f0a; color: #1c1c20; font-size: 9px; font-weight: 700; text-align: center; line-height: 14px; }
+.flow-insight { margin: 12px 0 0; font-size: 0.84rem; line-height: 1.55; color: var(--text-secondary); }
+.flow-insight strong { color: var(--text-primary); }
+.flow-pains { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.flow-pains li { display: flex; gap: 10px; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
+.flow-pains b { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #ff9f0a; color: #1c1c20; font-size: 0.68rem; display: grid; place-items: center; margin-top: 1px; }
+.flow-pains em { font-style: normal; color: var(--text-primary); font-weight: 600; }
+.flow-basis { margin: 10px 0 0; font-size: 0.72rem; color: var(--text-tertiary); font-style: italic; }

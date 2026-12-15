@@ -57,7 +57,95 @@
    "links": {
     "live": "https://finderrlink.com/",
     "instagram": "https://www.instagram.com/finderrlink/"
-   }
+   },
+   "flows": [
+    {
+     "title": "Enterprise: need to published mission",
+     "who": "Enterprise hiring a freelancer",
+     "basis": "Real project. Flow drawn from the shipped design and brief. Analytics showed where visitors left.",
+     "insight": "The assistant turns a plain-words need into a published mission, replacing a long form.",
+     "steps": [
+      {
+       "t": "start",
+       "label": "Opens the dashboard",
+       "sys": "KPIs and mission board at a glance",
+       "mood": "u"
+      },
+      {
+       "t": "step",
+       "label": "Describes the need in plain words",
+       "sys": "AI assistant reads the request",
+       "mood": "f",
+       "pain": {
+        "text": "Publishing a mission took too many steps.",
+        "fix": "Assistant drafts the mission from one sentence."
+       }
+      },
+      {
+       "t": "step",
+       "label": "Reviews the draft mission",
+       "sys": "Fields filled in, easy to edit",
+       "mood": "u"
+      },
+      {
+       "t": "decision",
+       "label": "Is the draft right?",
+       "sys": "Edits happen inline, no new page",
+       "mood": "f",
+       "no": "Edits the fields, then continues"
+      },
+      {
+       "t": "end",
+       "label": "Publishes the mission",
+       "sys": "Live in under 30 seconds",
+       "mood": "u"
+      }
+     ]
+    },
+    {
+     "title": "Freelancer: find a matching mission",
+     "who": "Freelancer looking for work",
+     "basis": "Real project. Flow drawn from the shipped design and brief.",
+     "insight": "Matches are surfaced by the assistant, not buried in a long list.",
+     "steps": [
+      {
+       "t": "start",
+       "label": "Lands on the dashboard",
+       "sys": "KPIs and the mission board",
+       "mood": "u"
+      },
+      {
+       "t": "step",
+       "label": "Asks the assistant for matches",
+       "sys": "Assistant lists missions that fit",
+       "mood": "f",
+       "pain": {
+        "text": "There was no quick way to see which missions matched.",
+        "fix": "Matching built into the assistant and the board."
+       }
+      },
+      {
+       "t": "decision",
+       "label": "Is the mission a fit?",
+       "sys": "New suggestions in one tap",
+       "mood": "f",
+       "no": "Asks for other matches"
+      },
+      {
+       "t": "step",
+       "label": "Opens the mission",
+       "sys": "Brief, budget and client in one view",
+       "mood": "u"
+      },
+      {
+       "t": "end",
+       "label": "Applies",
+       "sys": "Application sent, status visible",
+       "mood": "u"
+      }
+     ]
+    }
+   ]
   }
  },
  "finderrlink-brand": {
@@ -109,7 +197,48 @@
    },
    "links": {
     "guide": "/api/mediassive/asset/FinderrLink_Brand_Guidelines.pdf"
-   }
+   },
+   "flows": [
+    {
+     "title": "Guidelines to on-brand decision",
+     "who": "Designer, developer or content creator",
+     "basis": "Real project. Flow drawn from the shipped design and brief.",
+     "insight": "One source of truth means nobody waits for the designer to make an on-brand call.",
+     "steps": [
+      {
+       "t": "start",
+       "label": "Needs a logo, colour or wording",
+       "sys": "Guidelines open on purpose and personality",
+       "mood": "f"
+      },
+      {
+       "t": "step",
+       "label": "Finds the right section",
+       "sys": "Logo, colour, type, tone in clear sections",
+       "mood": "u"
+      },
+      {
+       "t": "decision",
+       "label": "Is the case covered?",
+       "sys": "Rules cover size from favicon to signage",
+       "mood": "f",
+       "no": "Asks the design team, then the guide is updated"
+      },
+      {
+       "t": "step",
+       "label": "Applies the rule",
+       "sys": "Examples show correct use",
+       "mood": "u"
+      },
+      {
+       "t": "end",
+       "label": "Ships on-brand work",
+       "sys": "Consistent across product, social, print",
+       "mood": "u"
+      }
+     ]
+    }
+   ]
   }
  },
  "collatera": {
@@ -163,7 +292,58 @@
    },
    "links": {
     "live": "https://collatera.co/"
-   }
+   },
+   "flows": [
+    {
+     "title": "Visitor to readiness assessment",
+     "who": "Finance, tax or IT decision maker at a global enterprise",
+     "basis": "Real project. Flow drawn from the shipped design and brief.",
+     "insight": "Each role picks its own path, so a dense compliance topic feels manageable from the first screen.",
+     "steps": [
+      {
+       "t": "start",
+       "label": "Lands on the home page",
+       "sys": "Says in seconds what Collatera does",
+       "mood": "f",
+       "pain": {
+        "text": "Compliance is dense and intimidating, and each role wants something different.",
+        "fix": "A clear first screen and a path choice by compliance need."
+       }
+      },
+      {
+       "t": "step",
+       "label": "Chooses a compliance path",
+       "sys": "Paths for e-invoicing and statutory reporting",
+       "mood": "u"
+      },
+      {
+       "t": "step",
+       "label": "Checks Mandates by Country",
+       "sys": "Tracker shows rules for their jurisdiction",
+       "mood": "u"
+      },
+      {
+       "t": "decision",
+       "label": "Does this cover my country?",
+       "sys": "Engagement steps explained simply",
+       "mood": "f",
+       "no": "Reads how an engagement runs"
+      },
+      {
+       "t": "step",
+       "label": "Reads how an engagement runs",
+       "sys": "Clear stages and timelines",
+       "mood": "u"
+      },
+      {
+       "t": "end",
+       "label": "Books a readiness assessment",
+       "sys": "Short booking form",
+       "mood": "u"
+      }
+     ]
+    }
+   ]
   }
  },
  "collatera-brand": {
@@ -220,7 +400,48 @@
    "links": {
     "live": "https://collatera.co/",
     "guide": "/api/mediassive/asset/Collatera_Brand_Guidelines.pdf"
-   }
+   },
+   "flows": [
+    {
+     "title": "Guidelines to consistent brand",
+     "who": "Designer, developer or consultant",
+     "basis": "Real project. Flow drawn from the shipped design and brief.",
+     "insight": "One guide keeps every proposal, presentation and web page the same company.",
+     "steps": [
+      {
+       "t": "start",
+       "label": "Preparing a proposal or page",
+       "sys": "Guidelines open on the brand story",
+       "mood": "f"
+      },
+      {
+       "t": "step",
+       "label": "Picks logo, colour or type",
+       "sys": "Royal Blue with one restrained Vivid Pink accent",
+       "mood": "u"
+      },
+      {
+       "t": "decision",
+       "label": "Is the case covered?",
+       "sys": "Rules cover the common cases",
+       "mood": "f",
+       "no": "Checks the guide again or asks the designer"
+      },
+      {
+       "t": "step",
+       "label": "Applies tone of voice",
+       "sys": "Wording examples: expert, human, secure",
+       "mood": "u"
+      },
+      {
+       "t": "end",
+       "label": "Publishes on-brand",
+       "sys": "Looks and sounds like one company",
+       "mood": "u"
+      }
+     ]
+    }
+   ]
   }
  },
  "pharmaskin": {
@@ -275,7 +496,58 @@
    },
    "links": {
     "live": "https://concise-mintcream-clam-73.hostingersite.com/"
-   }
+   },
+   "flows": [
+    {
+     "title": "Curiosity to taking part",
+     "who": "Person unsure how to choose skincare",
+     "basis": "Concept project. Flow rests on my assumptions about the audience, not on user testing.",
+     "insight": "Each screen answers one question before the next appears, and data protection is explained before any commitment.",
+     "steps": [
+      {
+       "t": "start",
+       "label": "Lands on the hero",
+       "sys": "A hero that stops the scroll",
+       "mood": "u"
+      },
+      {
+       "t": "step",
+       "label": "Opens the demo card",
+       "sys": "Short preview of what it does",
+       "mood": "u"
+      },
+      {
+       "t": "step",
+       "label": "Tries the sample portrait",
+       "sys": "Interactive observations on a sample, not the user",
+       "mood": "f",
+       "pain": {
+        "text": "People distrust tools that sound like diagnoses.",
+        "fix": "A sample portrait and specialists in the loop, no diagnosis."
+       }
+      },
+      {
+       "t": "step",
+       "label": "Follows the four steps",
+       "sys": "From skin questions to a personal profile",
+       "mood": "u"
+      },
+      {
+       "t": "decision",
+       "label": "Do I trust it with my data?",
+       "sys": "Privacy explained clearly before any sign-up",
+       "mood": "f",
+       "no": "Reads how data is protected, then returns"
+      },
+      {
+       "t": "end",
+       "label": "Decides to take part",
+       "sys": "Clear invitation, nothing forced",
+       "mood": "u"
+      }
+     ]
+    }
+   ]
   }
  }
 }
