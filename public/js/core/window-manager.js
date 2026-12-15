@@ -243,12 +243,7 @@ function renderCaseExtras(el, data) {
       ? `<h3 class="case-ux-title">User flow</h3>` + flows.map((f) => `
         <figure class="flow">
           <figcaption><strong>${escHtml(f.title)}</strong>${f.who ? `<span>${escHtml(f.who)}</span>` : ''}</figcaption>
-          <ol class="flow-track">${f.steps.map((s, i) => `
-            <li class="flow-node is-${s.t}">
-              <span class="flow-box">${escHtml(s.label)}</span>
-              ${s.t === 'decision' && s.no ? `<span class="flow-no"><b>If not</b> ${escHtml(s.no)}</span>` : ''}
-            </li>`).join('')}
-          </ol>
+          ${flowSvg(f)}
         </figure>`).join('')
       : '';
   }
@@ -279,4 +274,56 @@ function renderCaseExtras(el, data) {
         <figure><img src="${escHtml(s.src)}" alt="${escHtml(s.caption || 'Low-fidelity screen')}" loading="lazy">${s.caption ? `<figcaption>${escHtml(s.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
       : '';
   }
+}
+
+
+/* FigJam-style flow: pills, steps, diamonds, connector lines, Yes/No branches that loop back */
+function flowSvg(f) {
+  const perRow = window.innerWidth < 760 ? 2 : 4;
+  const NW = 132, GAP = 34, PAD = 14, SH = 56, DW = 150, DH = 104, ROWH = 196, RM = 34, NOH = 46;
+  const W = perRow * NW + (perRow - 1) * GAP + PAD + RM;
+  const rows = Math.ceil(f.steps.length / perRow);
+  const H = rows * ROWH - 30;
+  const pos = f.steps.map((st, i) => {
+    const r = Math.floor(i / perRow), c = i % perRow;
+    return { st, i, r, c, cx: PAD + NW / 2 + c * (NW + GAP), cy: 66 + r * ROWH,
+      hw: (st.t === 'decision' ? DW : NW) / 2, hh: (st.t === 'decision' ? DH : SH) / 2 };
+  });
+  const text = (cx, cy, w, h, label, cls) =>
+    `<foreignObject x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" class="flow-text ${cls || ''}">${escHtml(label)}</div></foreignObject>`;
+  let shapes = '', lines = '', labels = '';
+  pos.forEach((n, i) => {
+    const { st, cx, cy } = n;
+    if (st.t === 'decision') {
+      shapes += `<polygon class="fl-shape fl-decision" points="${cx},${cy - n.hh} ${cx + n.hw},${cy} ${cx},${cy + n.hh} ${cx - n.hw},${cy}"/>` + text(cx, cy, DW - 52, DH - 34, st.label, 'is-d');
+    } else {
+      const rx = st.t === 'step' ? 10 : SH / 2;
+      shapes += `<rect class="fl-shape fl-${st.t}" x="${cx - NW / 2}" y="${cy - SH / 2}" width="${NW}" height="${SH}" rx="${rx}"/>` + text(cx, cy, NW - 20, SH - 8, st.label);
+    }
+    const nx = pos[i + 1];
+    if (nx) {
+      const x1 = cx + n.hw, y1 = cy;
+      if (nx.r === n.r) {
+        lines += `<path class="fl-line" d="M${x1} ${y1} H${nx.cx - nx.hw - 2}" marker-end="url(#fl-arr)"/>`;
+        if (st.t === 'decision') labels += `<text class="fl-yes" x="${(x1 + nx.cx - nx.hw) / 2}" y="${cy - 8}" text-anchor="middle">Yes</text>`;
+      } else {
+        const out = W - 10, midY = cy + 150;
+        lines += `<path class="fl-line" d="M${x1} ${y1} H${out} V${midY} H${nx.cx} V${nx.cy - nx.hh - 2}" marker-end="url(#fl-arr)"/>`;
+        if (st.t === 'decision') labels += `<text class="fl-yes" x="${x1 + 4}" y="${cy - 8}">Yes</text>`;
+      }
+    }
+    if (st.t === 'decision' && st.no) {
+      const ny = cy + n.hh + 30 + NOH / 2;
+      lines += `<path class="fl-line is-no" d="M${cx} ${cy + n.hh} V${ny - NOH / 2 - 2}" marker-end="url(#fl-arr)"/>`;
+      labels += `<text class="fl-no" x="${cx + 8}" y="${cy + n.hh + 18}">No</text>`;
+      shapes += `<rect class="fl-shape fl-alt" x="${cx - NW / 2}" y="${ny - NOH / 2}" width="${NW}" height="${NOH}" rx="10"/>` + text(cx, ny, NW - 16, NOH - 6, st.no, 'is-alt');
+      const prev = pos[i - 1];
+      if (prev && prev.r === n.r) {
+        lines += `<path class="fl-line is-no" d="M${cx - NW / 2} ${ny} H${prev.cx} V${prev.cy + prev.hh + 2}" marker-end="url(#fl-arr)"/>`;
+      }
+    }
+  });
+  return `<svg class="flow-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(f.title)} user flow" preserveAspectRatio="xMinYMin meet">
+    <defs><marker id="fl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+    ${lines}${shapes}${labels}</svg>`;
 }

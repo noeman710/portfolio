@@ -15,32 +15,18 @@ const END = (label) => ({ t: 'end', label });
 
 const caseExtras = {
   ruvaty: {
-    flows: [
-      {
-        title: 'Visitor to waitlist',
-        who: 'Agency owner, freelance social media manager or creator',
-        steps: [
-          START('Lands on coming-soon site'),
-          S('Reads what Ruvaty will do'),
-          S('Checks how data is handled'),
-          D('Do I trust it?', 'Opens Privacy Policy and Terms, then returns'),
-          S('Enters email on the waitlist'),
-          END('Confirmation, early access'),
-        ],
-      },
-      {
-        title: 'Manager in the app (planned)',
-        who: 'Social media manager handling several clients',
-        steps: [
-          START('Opens the command center'),
-          S('Sees which clients wait on approval'),
-          S('Schedules posts in the calendar'),
-          D('AI suggestion useful?', 'Edits or ignores it, nothing posts without approval'),
-          S('Answers comments in the unified stream'),
-          END('Shares the report with the client'),
-        ],
-      },
-    ],
+    flows: [{
+      title: 'Coming-soon page to waitlist',
+      who: 'Agency owner, freelance social media manager or creator',
+      steps: [
+        START('Lands on the coming-soon page'),
+        S('Reads what Ruvaty is and its principles'),
+        S('Reaches the trust section: encryption, revocable access'),
+        D('Do I trust it?', 'Opens Privacy Policy and Terms, then returns'),
+        S('Enters email on the waitlist'),
+        END('Confirmation, early access'),
+      ],
+    }],
     personas: [], screens: [],
   },
   roux: {

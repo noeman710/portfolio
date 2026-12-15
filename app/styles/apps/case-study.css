@@ -55,20 +55,20 @@
 .flow figcaption { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
 .flow figcaption strong { font-size: 0.86rem; color: var(--text-primary); }
 .flow figcaption span { font-size: 0.78rem; color: var(--text-tertiary); }
-.flow-track { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; }
-.flow-node { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 168px; }
-.flow-node:not(:last-child)::after { content: ""; position: absolute; top: 18px; right: -22px; width: 14px; height: 14px; border-top: 2px solid var(--text-tertiary); border-right: 2px solid var(--text-tertiary); transform: rotate(45deg) scale(.6); opacity: .8; }
-.flow-box { padding: 9px 12px; border-radius: 10px; font-size: 0.78rem; line-height: 1.35; color: var(--text-primary); background: rgba(255,255,255,.05); border: 1px solid var(--window-border); }
-.flow-node.is-start .flow-box { border-radius: 999px; background: rgba(10,132,255,.14); border-color: rgba(10,132,255,.35); color: var(--accent); }
-.flow-node.is-end .flow-box { border-radius: 999px; background: rgba(52,199,89,.14); border-color: rgba(52,199,89,.35); }
-.flow-node.is-decision .flow-box { border-style: dashed; border-color: rgba(255,200,60,.55); background: rgba(255,200,60,.08); }
-.flow-no { font-size: 0.7rem; line-height: 1.35; color: var(--text-tertiary); }
-.flow-no b { color: rgba(255,200,60,.9); font-weight: 600; margin-right: 3px; }
-@media (max-width: 760px) {
-  .flow-track { flex-direction: column; gap: 22px; }
-  .flow-node { max-width: none; }
-  .flow-node:not(:last-child)::after { top: auto; bottom: -17px; right: auto; left: 20px; transform: rotate(135deg) scale(.6); }
-}
+.flow-svg { width: 100%; height: auto; display: block; color: var(--text-tertiary); overflow: visible; }
+.fl-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fl-line.is-no { stroke-dasharray: 5 4; }
+.fl-shape { stroke-width: 1.4; fill: rgba(255,255,255,.06); stroke: var(--window-border); }
+.fl-start { fill: rgba(10,132,255,.16); stroke: rgba(10,132,255,.5); }
+.fl-end { fill: rgba(52,199,89,.16); stroke: rgba(52,199,89,.5); }
+.fl-decision { fill: rgba(255,200,60,.12); stroke: rgba(255,200,60,.65); }
+.fl-alt { fill: rgba(255,255,255,.03); stroke: rgba(255,255,255,.22); stroke-dasharray: 4 3; }
+.flow-text { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11.5px; line-height: 1.25; color: var(--text-primary); overflow: hidden; }
+.flow-text.is-alt { font-size: 10.5px; color: var(--text-secondary); }
+.flow-text.is-d { font-size: 11px; }
+.fl-yes, .fl-no { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; }
+.fl-yes { fill: #34c759; }
+.fl-no { fill: rgba(255,200,60,.95); }
 .persona-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .persona { padding: 16px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--window-border); }
 .persona img, .persona-av { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: rgba(10,132,255,.18); color: var(--accent); font-weight: 600; margin-bottom: 10px; }
