@@ -40,7 +40,10 @@ function showWelcomeIfFirstVisit() {
   overlay.classList.add('is-visible');
   requestAnimationFrame(() => { overlay.classList.add('is-animated-in'); });
 
-  btn.addEventListener('click', () => { Sound.click(); dismiss(); }, { once: true });
+  btn.addEventListener('click', () => {
+    Sound.click(); dismiss();
+    try { WM.open('about', btn); } catch (e) {}
+  }, { once: true });
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) dismiss();
   });

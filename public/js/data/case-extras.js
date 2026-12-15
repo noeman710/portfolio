@@ -67,50 +67,50 @@
   "roux": {
     "flows": [
       {
-        "title": "Client to enquiry",
-        "who": "Brand or model looking for a photography studio",
+        "title": "Client to booked shoot",
+        "who": "Brand, model or person looking for a photographer",
         "basis": "Concept project. Flow rests on my assumptions about the audience, not on user testing.",
-        "insight": "Imagery leads and type stays quiet, so a client judges the style in seconds.",
+        "insight": "Imagery leads and type stays quiet, so a client judges the studio's eye in seconds, then books a shoot.",
         "steps": [
           {
             "t": "start",
             "label": "Lands on the hero",
-            "sys": "Full-bleed image, concrete and light",
+            "sys": "Full-bleed photograph taken by the studio",
             "mood": "u"
           },
           {
             "t": "step",
-            "label": "Scans the four story sections",
-            "sys": "Fashion, editorial, portrait, campaign in sequence",
+            "label": "Scans the four kinds of shoot",
+            "sys": "Fashion, editorial, portrait, campaign work",
             "mood": "u"
           },
           {
             "t": "step",
-            "label": "Opens a story for context",
-            "sys": "Small captions give each image its context",
+            "label": "Opens a story",
+            "sys": "Captions show what was shot and for whom",
             "mood": "f",
             "pain": {
-              "text": "Visitors want to judge style fast, not read service lists.",
-              "fix": "Sections follow the work, not service categories."
+              "text": "Clients are hiring a photographer's eye, not a list of services.",
+              "fix": "Sections show the studio's own shoots, not service categories."
             }
           },
           {
             "t": "decision",
-            "label": "Does the style fit me?",
+            "label": "Would they shoot me this well?",
             "sys": "Pacing keeps the next image one scroll away",
             "mood": "f",
-            "no": "Keeps browsing other sections, or leaves"
+            "no": "Keeps browsing other shoots, or leaves"
           },
           {
             "t": "step",
             "label": "Opens the contact section",
-            "sys": "Clear call to action at the end",
+            "sys": "Clear call to book a shoot",
             "mood": "u"
           },
           {
             "t": "end",
-            "label": "Sends an enquiry",
-            "sys": "Short form, confirmation on send",
+            "label": "Sends a shoot enquiry",
+            "sys": "Short form: type of shoot, date, details",
             "mood": "u"
           }
         ]
