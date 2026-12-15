@@ -18,31 +18,6 @@
     try { return localStorage.getItem(KEY) || 'liquid'; } catch (e) { return 'liquid'; }
   }
 
-  // mascots on/off (Poppy and her friends)
-  const MKEY = 'icon_mascots';
-  const mascotsHidden = () => document.documentElement.dataset.mascots === 'off';
-  function setMascots(on) {
-    document.documentElement.dataset.mascots = on ? 'on' : 'off';
-    try { localStorage.setItem(MKEY, on ? 'on' : 'off'); } catch (e) {}
-    window.dispatchEvent(new CustomEvent('mascots:set', { detail: on }));
-    syncToggle();
-  }
-  function syncToggle() {
-    const b = document.getElementById('mascots-toggle');
-    if (b) b.setAttribute('aria-checked', mascotsHidden() ? 'false' : 'true');
-  }
-  function bindToggle() {
-    const b = document.getElementById('mascots-toggle');
-    if (!b || b.dataset.bound) return;
-    b.dataset.bound = '1';
-    b.addEventListener('click', () => setMascots(mascotsHidden()));
-    syncToggle();
-  }
-  bindToggle();
-  document.addEventListener('DOMContentLoaded', bindToggle);
-  setTimeout(bindToggle, 500); setTimeout(bindToggle, 2000);
-  try { if (localStorage.getItem(MKEY) === 'off') document.documentElement.dataset.mascots = 'off'; } catch (e) {}
-
   window.deskMenuExtras = function () {
     const now = current();
     return [
@@ -54,9 +29,6 @@
         check: o.id === now,
         run: () => window.dispatchEvent(new CustomEvent('wallpaper:set', { detail: o.id })),
       })),
-      '-',
-      { head: 'Mascots' },
-      { text: mascotsHidden() ? 'Show mascots' : 'Hide mascots', run: () => setMascots(mascotsHidden()) },
     ];
   };
 })();
