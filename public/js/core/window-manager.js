@@ -277,53 +277,78 @@ function renderCaseExtras(el, data) {
 }
 
 
-/* FigJam-style flow: pills, steps, diamonds, connector lines, Yes/No branches that loop back */
+/* FigJam-style flow with two lanes (user step on top, page response below), emotion chips,
+   numbered pain points, Yes/No branches that loop back */
 function flowSvg(f) {
-  const perRow = window.innerWidth < 760 ? 2 : 4;
-  const NW = 132, GAP = 34, PAD = 14, SH = 56, DW = 150, DH = 104, ROWH = 196, RM = 34, NOH = 46;
+  const narrow = window.innerWidth < 760;
+  const order = narrow ? [2, 3, 4] : [4, 3, 2];
+  const clash = (n) => f.steps.some((st, i) => st.t === 'decision' && st.no && i > 0 && i % n === 0);
+  const perRow = order.find((n) => !clash(n)) || order[0];
+  const NW = perRow === 3 ? 114 : 132, GAP = perRow === 3 ? 26 : 34, PAD = 14, RM = 34;
+  const SH = 56, DW = perRow === 3 ? 136 : 150, DH = 104, NOH = 46, SYSH = 46;
   const W = perRow * NW + (perRow - 1) * GAP + PAD + RM;
   const rows = Math.ceil(f.steps.length / perRow);
-  const H = rows * ROWH - 30;
+  const hasNoRow = (r) => f.steps.slice(r * perRow, r * perRow + perRow).some((st) => st.t === 'decision' && st.no);
+  const rowCy = []; let y = 0;
+  for (let r = 0; r < rows; r++) { y += hasNoRow(r) ? NOH + 34 : 12; rowCy.push(y + 52); y = rowCy[r] + 120 + 30; }
+  const H = y - 14;
+  let pn = 0;
   const pos = f.steps.map((st, i) => {
-    const r = Math.floor(i / perRow), c = i % perRow;
-    return { st, i, r, c, cx: PAD + NW / 2 + c * (NW + GAP), cy: 66 + r * ROWH,
-      hw: (st.t === 'decision' ? DW : NW) / 2, hh: (st.t === 'decision' ? DH : SH) / 2 };
+    const r = Math.floor(i / perRow), c = i % perRow, dec = st.t === 'decision';
+    return { st, i, r, c, cx: PAD + NW / 2 + c * (NW + GAP), cy: rowCy[r], hw: (dec ? DW : NW) / 2, hh: (dec ? DH : SH) / 2, pain: st.pain ? ++pn : 0 };
   });
   const text = (cx, cy, w, h, label, cls) =>
     `<foreignObject x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" class="flow-text ${cls || ''}">${escHtml(label)}</div></foreignObject>`;
-  let shapes = '', lines = '', labels = '';
+  const FACE = { u: '🙂', f: '😐', d: '😟' };
+  let shapes = '', lines = '', labels = '', chips = '';
   pos.forEach((n, i) => {
     const { st, cx, cy } = n;
     if (st.t === 'decision') {
-      shapes += `<polygon class="fl-shape fl-decision" points="${cx},${cy - n.hh} ${cx + n.hw},${cy} ${cx},${cy + n.hh} ${cx - n.hw},${cy}"/>` + text(cx, cy, DW - 52, DH - 34, st.label, 'is-d');
+      shapes += `<polygon class="fl-shape fl-decision" points="${cx},${cy - n.hh} ${cx + n.hw},${cy} ${cx},${cy + n.hh} ${cx - n.hw},${cy}"/>` + text(cx, cy, DW - 56, DH - 36, st.label, 'is-d');
     } else {
-      const rx = st.t === 'step' ? 10 : SH / 2;
-      shapes += `<rect class="fl-shape fl-${st.t}" x="${cx - NW / 2}" y="${cy - SH / 2}" width="${NW}" height="${SH}" rx="${rx}"/>` + text(cx, cy, NW - 20, SH - 8, st.label);
+      shapes += `<rect class="fl-shape fl-${st.t}" x="${cx - NW / 2}" y="${cy - SH / 2}" width="${NW}" height="${SH}" rx="${st.t === 'step' ? 10 : SH / 2}"/>` + text(cx, cy, NW - 20, SH - 8, st.label);
+    }
+    /* page lane */
+    if (st.sys) {
+      const sy = cy + n.hh + 22;
+      lines += `<path class="fl-line is-sys" d="M${cx} ${cy + n.hh} V${sy - 1}"/>`;
+      shapes += `<rect class="fl-shape fl-sys" x="${cx - NW / 2}" y="${sy}" width="${NW}" height="${SYSH}" rx="8"/>` + text(cx, sy + SYSH / 2, NW - 14, SYSH - 6, st.sys, 'is-sys');
+    }
+    /* emotion chip and pain badge */
+    const mx = st.t === 'decision' ? cx - n.hw + 4 : cx - NW / 2 + 2, my = st.t === 'decision' ? cy : cy - SH / 2 + 2;
+    if (st.mood) chips += `<g class="fl-mood is-${st.mood}"><circle cx="${mx}" cy="${my}" r="10"/><text x="${mx}" y="${my + 4}" text-anchor="middle">${FACE[st.mood]}</text></g>`;
+    if (n.pain) {
+      const px = st.t === 'decision' ? cx + n.hw * 0.52 : cx + NW / 2 - 2, py = st.t === 'decision' ? cy - n.hh * 0.48 : cy - SH / 2 + 2;
+      chips += `<g class="fl-pain"><circle cx="${px}" cy="${py}" r="10"/><text x="${px}" y="${py + 4}" text-anchor="middle">${n.pain}</text></g>`;
     }
     const nx = pos[i + 1];
     if (nx) {
-      const x1 = cx + n.hw, y1 = cy;
+      const x1 = cx + n.hw;
       if (nx.r === n.r) {
-        lines += `<path class="fl-line" d="M${x1} ${y1} H${nx.cx - nx.hw - 2}" marker-end="url(#fl-arr)"/>`;
+        lines += `<path class="fl-line" d="M${x1} ${cy} H${nx.cx - nx.hw - 2}" marker-end="url(#fl-arr)"/>`;
         if (st.t === 'decision') labels += `<text class="fl-yes" x="${(x1 + nx.cx - nx.hw) / 2}" y="${cy - 8}" text-anchor="middle">Yes</text>`;
       } else {
-        const out = W - 10, midY = cy + 150;
-        lines += `<path class="fl-line" d="M${x1} ${y1} H${out} V${midY} H${nx.cx} V${nx.cy - nx.hh - 2}" marker-end="url(#fl-arr)"/>`;
+        const out = W - 10, midY = cy + 120 + 14;
+        lines += `<path class="fl-line" d="M${x1} ${cy} H${out} V${midY} H${nx.cx} V${nx.cy - nx.hh - 2}" marker-end="url(#fl-arr)"/>`;
         if (st.t === 'decision') labels += `<text class="fl-yes" x="${x1 + 4}" y="${cy - 8}">Yes</text>`;
       }
     }
     if (st.t === 'decision' && st.no) {
-      const ny = cy + n.hh + 30 + NOH / 2;
-      lines += `<path class="fl-line is-no" d="M${cx} ${cy + n.hh} V${ny - NOH / 2 - 2}" marker-end="url(#fl-arr)"/>`;
-      labels += `<text class="fl-no" x="${cx + 8}" y="${cy + n.hh + 18}">No</text>`;
+      const ny = cy - n.hh - 30 - NOH / 2;
+      lines += `<path class="fl-line is-no" d="M${cx} ${cy - n.hh} V${ny + NOH / 2 + 2}" marker-end="url(#fl-arr)"/>`;
+      labels += `<text class="fl-no" x="${cx + 8}" y="${cy - n.hh - 10}">No</text>`;
       shapes += `<rect class="fl-shape fl-alt" x="${cx - NW / 2}" y="${ny - NOH / 2}" width="${NW}" height="${NOH}" rx="10"/>` + text(cx, ny, NW - 16, NOH - 6, st.no, 'is-alt');
       const prev = pos[i - 1];
-      if (prev && prev.r === n.r) {
-        lines += `<path class="fl-line is-no" d="M${cx - NW / 2} ${ny} H${prev.cx} V${prev.cy + prev.hh + 2}" marker-end="url(#fl-arr)"/>`;
-      }
+      if (prev && prev.r === n.r) lines += `<path class="fl-line is-no" d="M${cx - NW / 2} ${ny} H${prev.cx + (prev.c === 0 && prev.r > 0 ? 34 : 0)} V${prev.cy - prev.hh - 2}" marker-end="url(#fl-arr)"/>`;
     }
   });
-  return `<svg class="flow-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(f.title)} user flow" preserveAspectRatio="xMinYMin meet">
+  const svg = `<svg class="flow-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(f.title)} user flow" preserveAspectRatio="xMinYMin meet">
     <defs><marker id="fl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-    ${lines}${shapes}${labels}</svg>`;
+    ${lines}${shapes}${labels}${chips}</svg>`;
+  const pains = pos.filter((n) => n.pain).map((n) => `<li><b>${n.pain}</b><span><em>Pain point:</em> ${escHtml(n.st.pain.text)} <em>Design response:</em> ${escHtml(n.st.pain.fix)}</span></li>`).join('');
+  return `<div class="flow-legend"><span><i class="lg-user"></i>User step</span><span><i class="lg-sys"></i>Page response</span><span><i class="lg-mood">🙂😐😟</i>Feeling</span><span><i class="lg-pain">1</i>Pain point</span></div>
+    ${svg}
+    ${f.insight ? `<p class="flow-insight"><strong>Takeaway.</strong> ${escHtml(f.insight)}</p>` : ''}
+    ${pains ? `<ol class="flow-pains">${pains}</ol>` : ''}
+    ${f.basis ? `<p class="flow-basis">${escHtml(f.basis)}</p>` : ''}`;
 }
