@@ -119,6 +119,14 @@
 
   .ios-widgets-single { margin-top: 4px; }
   .ios-widgets-single .widget { width: 100%; }
+  .ios-home .widget-about { display: flex; flex-direction: row; align-items: center; gap: 14px; text-align: left; padding: 16px; cursor: pointer; font: inherit; color: inherit; border: 0; }
+  .ios-home .widget-about .border-glow-inner { display: flex; flex-direction: row; align-items: center; gap: 14px; width: 100%; }
+  .about-widget-photo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid rgba(255,255,255,.14); }
+  .about-widget-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  .about-widget-text strong { font-size: 1.02rem; font-weight: 600; color: var(--text-primary); }
+  .about-widget-sum { font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
+  .about-widget-cta { font-size: 0.74rem; color: var(--accent); margin-top: 3px; }
+  .ios-page-widgets .widget-music { margin-top: 12px; width: 100%; }
   .ios-widgets-subrow { display: flex; gap: 12px; margin-bottom: 12px; }
   .ios-widgets-subrow .widget { width: 100%; }
   .ios-widgets-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
